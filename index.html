@@ -1819,6 +1819,10 @@
     const NOTIF_STORAGE_KEY = "cfc_app_notifications_v1";
 
     function readAppNotifications() {
+      const fromDb = (typeof normalizeFirebaseArray === "function" && db && db.notifications)
+        ? normalizeFirebaseArray(db.notifications)
+        : (Array.isArray(db && db.notifications) ? db.notifications : []);
+      if (fromDb && fromDb.length) return fromDb;
       try {
         const raw = window.localStorage ? window.localStorage.getItem(NOTIF_STORAGE_KEY) : null;
         const arr = raw ? JSON.parse(raw) : [];
@@ -1828,12 +1832,18 @@
       }
     }
 
-    function writeAppNotifications(list) {
+    function writeAppNotifications(list, syncCloud) {
+      const cleanList = Array.isArray(list) ? list : [];
+      if (db) db.notifications = cleanList;
       try {
         if (window.localStorage) {
-          window.localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(list));
+          window.localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(cleanList));
         }
       } catch (e) {}
+      if (typeof saveDB === "function") saveDB();
+      if (syncCloud && typeof writeSharedStateToCloud === "function") {
+        writeSharedStateToCloud("notifications_update");
+      }
     }
 
     function pushAppNotification(tagLabel, title, message, targetRole) {
@@ -1847,7 +1857,7 @@
         time: new Date().toLocaleString("bn-BD", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
         isRead: false
       });
-      writeAppNotifications(list);
+      writeAppNotifications(list, true);
       renderAppNotifications();
     }
 
@@ -1910,7 +1920,7 @@
     }
 
     function clearAllNotifs() {
-      writeAppNotifications([]);
+      writeAppNotifications([], true);
       renderAppNotifications();
       showToast("সব নোটিফিকেশন মুছে ফেলা হয়েছে");
     }
@@ -2270,7 +2280,8 @@
       expenses: [],
       admissionApps: [],
       loanLogs: [],
-      admissionLogs: []
+      admissionLogs: [],
+      notifications: []
     };
 
     let memoryFallbackDB = null;
