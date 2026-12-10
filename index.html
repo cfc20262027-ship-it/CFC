@@ -1445,9 +1445,9 @@
           <div class="tile-icon">✅</div>
           <div class="tile-title">ভর্তি আবেদন স্ট্যাটাস</div>
         </div>
-        <div class="service-tile" onclick="requestProtectedViewAccess('dashboard', 'ড্যাশবোর্ড')">
+        <div class="service-tile" onclick="requestProtectedViewAccess('loan-dashboard', 'লোন ড্যাশবোর্ড')">
           <div class="tile-icon">📊</div>
-          <div class="tile-title">ড্যাশবোর্ড</div>
+          <div class="tile-title">লোন ড্যাশবোর্ড</div>
         </div>
       </div>
     </section>
@@ -1492,10 +1492,6 @@
             <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalCashOut">০</span></div>
           </div>
           <div class="dash-metric-card">
-            <div class="dash-metric-label">মোট ইনভেস্ট</div>
-            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalInvest">০</span></div>
-          </div>
-          <div class="dash-metric-card">
             <div class="dash-metric-label">মোট প্রফিট</div>
             <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalProfit">০</span></div>
           </div>
@@ -1512,10 +1508,6 @@
             <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalAdmissionFee">০</span></div>
           </div>
           <div class="dash-metric-card">
-            <div class="dash-metric-label">মোট কিস্তি পরিশোধ</div>
-            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalInstallmentPaid">০</span></div>
-          </div>
-          <div class="dash-metric-card">
             <div class="dash-metric-label">মোট বর্ষপূর্তি অনুষ্ঠান ফিঃ</div>
             <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalAnnivFee">০</span></div>
           </div>
@@ -1530,6 +1522,44 @@
           <div class="dash-metric-card">
             <div class="dash-metric-label">মোট জরুরি তহবিল ফান্ড</div>
             <div class="dash-metric-value plain" id="dashTotalEmergencyFund">০</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-loan-dashboard" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">লোন ড্যাশবোর্ড</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-banner">লোন তালিকার সকল হিসাব (ইনভেস্ট, প্রসেসিং ফি, মোট খরচ, কিস্তি পরিশোধ, অবশিষ্ট টাকা ও মোট লোন বাকি) এখানে আলাদাভাবে দেখানো হয়েছে।</div>
+        <div class="dash-summary-stack">
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট লোন ইনভেস্ট</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashTotalInvest">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">লোন প্রসেসিং ফিঃ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashProcessingFee">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট খরচ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashTotalExpense">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট কিস্তি পরিশোধ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashTotalPaid">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">অবশিষ্ট টাকা</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashRemaining">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট লোন বাকি</div>
+            <div class="dash-metric-value plain" id="loanDashTotalDue">০</div>
           </div>
         </div>
       </div>
@@ -2716,7 +2746,7 @@
       window.__cfcToastTimer = setTimeout(() => box.classList.remove("show"), 3200);
     }
 
-    const PROTECTED_VIEWS = ["members", "loans", "committee", "bank", "expenses", "loan-status", "admission-status", "dashboard"];
+    const PROTECTED_VIEWS = ["members", "loans", "committee", "bank", "expenses", "loan-status", "admission-status", "dashboard", "loan-dashboard"];
     let isMemberSessionUnlocked = false;
     let pendingProtectedTargetView = null;
     let pendingProtectedCallback = null;
@@ -3882,7 +3912,7 @@
       const membersSumDepAmt = sumByAliases(db.members, ["deposit_amount", "জমার পরিমাণ", "জমার_পরিমাণ", "monthly_deposit", "মাসিক জমা"]);
       const totalMembersDeposit = membersSumTotalDep > 0 ? membersSumTotalDep : membersSumDepAmt;
 
-      const totalDue = sumByAliases(db.members, ["due_amount", "বাকি"]) + sumByAliases(db.loans, ["due", "বাকি"]);
+      const totalDue = sumByAliases(db.members, ["due_amount", "বাকি"]);
       const totalAdvance = sumByAliases(db.members, ["advance_deposit", "অগ্রিম জমা", "অগ্রিম_জমা"]);
       const totalSpecial = sumByAliases(db.members, ["special_collection", "স্পেশাল কালেকশন", "স্পেশাল_কালেকশন"]);
       const totalFineBank = sumByAliases(db.bank, ["fine", "জরিমানা"]);
@@ -3890,12 +3920,10 @@
 
       const totalCashIn = sumByAliases(db.bank, ["bank_deposit", "ব্যাংক জমা", "ব্যাংক_জমা", "ক্যাশ জমা", "মোট ক্যাশ জমা"]);
       const totalCashOut = sumByAliases(db.bank, ["bank_withdraw", "ব্যাংক উত্তোলন", "ব্যাংক_উত্তোলন", "ক্যাশ উত্তোলন", "মোট ক্যাশ উত্তোলন"]);
-      const totalInvest = sumByAliases(db.bank, ["invest", "ইনভেস্ট", "মোট ইনভেস্ট"]);
-      const totalProfit = sumByAliases(db.bank, ["profit", "প্রফিট", "মোট প্রফিট"]) + sumByAliases(db.loans, ["profit_15", "মুনাফা ১৫%"]);
+      const totalProfit = sumByAliases(db.bank, ["profit", "প্রফিট", "মোট প্রফিট"]);
       const totalOrgExpense = sumByAliases(db.expenses, ["org_expense", "সংগঠনের খরচ", "amount", "expense", "খরচ"]) + sumByAliases(db.bank, ["org_expense", "সংগঠনের খরচ", "সমিতির খরচ", "মোট সমিতির খরচ"]);
       const totalServiceCharge = sumByAliases(db.bank, ["service_charge", "ব্যাংক সার্ভিস সার্চ", "ব্যাংক সার্ভিস চার্জ"]);
       const totalAdmissionFee = sumByAliases(db.bank, ["admission_fee", "ভর্তি ফিঃ", "ভর্তি ফি", "সদস্য ভর্তি ফিঃ"]) + sumByAliases(db.members, ["admission_fee", "সদস্য ভর্তি ফিঃ", "সদস্য ভর্তি ফি", "ভর্তি ফিঃ"]);
-      const totalInstallmentPaid = sumByAliases(db.loans, ["paid", "পরিশোধ", "মোট কিস্তি পরিশোধ"]);
       const totalAnnivFee = sumByAliases(db.bank, ["anniversary_fee", "বর্ষপূর্তি অনুষ্ঠান ফিঃ", "বর্ষপূর্তি অনুষ্ঠান ফি"]) + sumByAliases(db.members, ["anniversary_fee", "অনুষ্ঠান ফিঃ", "অনুষ্ঠান ফি", "বর্ষপূর্তি অনুষ্ঠান ফিঃ"]);
       const totalAnnivExpense = sumByAliases(db.expenses, ["anniversary_expense", "বর্ষপূর্তি অনুষ্ঠান খরচ"]) + sumByAliases(db.bank, ["anniversary_expense", "বর্ষপূর্তি অনুষ্ঠান খরচ"]);
       const totalEmergencyFund = sumByAliases(db.bank, ["emergency_fund", "জরুরি তহবিল", "মোট জরুরি তহবিল ফান্ড"]);
@@ -3913,16 +3941,29 @@
 
       setTxt("dashTotalCashIn", fmtNum(totalCashIn));
       setTxt("dashTotalCashOut", fmtNum(totalCashOut));
-      setTxt("dashTotalInvest", fmtNum(totalInvest));
       setTxt("dashTotalProfit", fmtNum(totalProfit));
       setTxt("dashTotalOrgExpense", fmtNum(totalOrgExpense));
       setTxt("dashTotalServiceCharge", fmtNum(totalServiceCharge));
       setTxt("dashTotalAdmissionFee", fmtNum(totalAdmissionFee));
-      setTxt("dashTotalInstallmentPaid", fmtNum(totalInstallmentPaid));
       setTxt("dashTotalAnnivFee", fmtNum(totalAnnivFee));
       setTxt("dashTotalAnnivExpense", fmtNum(totalAnnivExpense));
       setTxt("dashTotalFineOnly", fmtNum(totalFineCombined));
       setTxt("dashTotalEmergencyFund", fmtNum(totalEmergencyFund));
+
+      // লোন ড্যাশবোর্ডের আলাদা হিসাব (শুধুমাত্র লোন তালিকা থেকে)
+      const loanTotalInvest = sumByAliases(db.loans, ["loan_amount", "লোন টাকা"]);
+      const loanProcessingFee = sumByAliases(db.loans, ["processing_fee", "লোন প্রসেসিং ফিঃ", "লোন প্রসেসিং ফি"]);
+      const loanTotalExpense = sumByAliases(db.loans, ["expense", "খরচ", "মোট খরচ"]);
+      const loanTotalPaid = sumByAliases(db.loans, ["paid", "পরিশোধ"]);
+      const loanRemainingAmt = sumByAliases(db.loans, ["remaining_amount", "অবশিষ্ট টাকা"]);
+      const loanTotalDue = sumByAliases(db.loans, ["due", "বাকি"]);
+
+      setTxt("loanDashTotalInvest", fmtNum(loanTotalInvest));
+      setTxt("loanDashProcessingFee", fmtNum(loanProcessingFee));
+      setTxt("loanDashTotalExpense", fmtNum(loanTotalExpense));
+      setTxt("loanDashTotalPaid", fmtNum(loanTotalPaid));
+      setTxt("loanDashRemaining", fmtNum(loanRemainingAmt));
+      setTxt("loanDashTotalDue", fmtNum(loanTotalDue));
     }
 
     loadDB();
