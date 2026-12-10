@@ -40,6 +40,7 @@ jobs:
 
       - name: Copy custom app icon
         run: |
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
           for dir in android/app/src/main/res/mipmap-*; do
             cp 1000034266-removebg-preview.png "$dir/ic_launcher.png"
             cp 1000034266-removebg-preview.png "$dir/ic_launcher_round.png"
