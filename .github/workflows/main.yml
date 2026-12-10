@@ -38,6 +38,14 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Copy custom app icon
+        run: |
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp 1000034266-removebg-preview.png "$dir/ic_launcher.png"
+            cp 1000034266-removebg-preview.png "$dir/ic_launcher_round.png"
+            cp 1000034266-removebg-preview.png "$dir/ic_launcher_foreground.png"
+          done
+
       - name: Build Debug APK
         run: |
           cd android
