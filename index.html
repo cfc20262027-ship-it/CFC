@@ -652,7 +652,7 @@
       padding: 9px 16px;
       border-radius: 999px;
       font-size: 12.5px;
-      z-index: 140;
+      z-index: 520;
       display: none;
       max-width: 92%;
       text-align: center;
@@ -660,6 +660,63 @@
 
     .toast.show {
       display: block;
+    }
+
+    @keyframes cfcBellPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); box-shadow: 0 0 0 6px rgba(255, 216, 89, 0.45); }
+    }
+
+    .notif-bell-btn.alert-pulse {
+      animation: cfcBellPulse 0.75s ease 3;
+      background: rgba(255, 216, 89, 0.28);
+      border-color: #ffd859;
+    }
+
+    .live-notif-banner {
+      display: none;
+      position: fixed;
+      top: 68px;
+      left: 12px;
+      right: 12px;
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: var(--text);
+      border: 1.5px solid #0f6cbd;
+      border-left: 5px solid #107c41;
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 28px rgba(9, 50, 86, 0.24);
+      z-index: 510;
+      cursor: pointer;
+    }
+
+    .live-notif-banner.show {
+      display: block;
+    }
+
+    .live-notif-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 2px;
+    }
+
+    .live-notif-banner-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .live-notif-banner-msg {
+      font-size: 12px;
+      color: #334155;
+      margin-top: 2px;
     }
 
     .status-btn-group {
@@ -1306,6 +1363,15 @@
     </div>
   </header>
 
+  <div class="live-notif-banner" id="liveNotifBanner" onclick="handleLiveBannerClick(event)">
+    <div class="live-notif-banner-top">
+      <span id="liveNotifTag">🔔 নতুন নোটিফিকেশন</span>
+      <span id="liveNotifTime">এখনই</span>
+    </div>
+    <div class="live-notif-banner-title" id="liveNotifTitle"></div>
+    <div class="live-notif-banner-msg" id="liveNotifMsg"></div>
+  </div>
+
   <div class="notif-panel-box" id="notifPanelBox" onclick="event.stopPropagation()">
     <div class="notif-panel-head">
       <span>🔔 নোটিফিকেশন</span>
@@ -1817,19 +1883,151 @@
     }
 
     const NOTIF_STORAGE_KEY = "cfc_app_notifications_v1";
+    const NOTIF_CLEARED_AT_KEY = "cfc_app_notifications_cleared_at_v1";
+    let __cfcSeenNotifIds = new Set();
+    let __cfcBannerTimer = null;
+    let __cfcInitializedNotifBaseline = false;
+
+    function requestWebNotificationPermissionIfNeeded() {
+      try {
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    function triggerAlertFeedback(notifItem) {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([140, 70, 140]);
+        }
+      } catch (e) {}
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+          setTimeout(() => { try { ctx.close(); } catch (e) {} }, 400);
+        }
+      } catch (e) {}
+
+      const bell = document.getElementById("notifBellBtn");
+      if (bell) {
+        bell.classList.remove("alert-pulse");
+        void bell.offsetWidth;
+        bell.classList.add("alert-pulse");
+        setTimeout(() => bell.classList.remove("alert-pulse"), 2400);
+      }
+
+      const banner = document.getElementById("liveNotifBanner");
+      const tagEl = document.getElementById("liveNotifTag");
+      const timeEl = document.getElementById("liveNotifTime");
+      const titleEl = document.getElementById("liveNotifTitle");
+      const msgEl = document.getElementById("liveNotifMsg");
+      if (banner && notifItem) {
+        if (tagEl) tagEl.innerText = `🔔 ${notifItem.tagLabel || "নতুন নোটিফিকেশন"}`;
+        if (timeEl) timeEl.innerText = notifItem.time || "এখনই";
+        if (titleEl) titleEl.innerText = notifItem.title || "নতুন আপডেট";
+        if (msgEl) msgEl.innerText = notifItem.message || "";
+        banner.classList.add("show");
+        clearTimeout(__cfcBannerTimer);
+        __cfcBannerTimer = setTimeout(() => {
+          banner.classList.remove("show");
+        }, 5500);
+      }
+
+      try {
+        if ("Notification" in window && Notification.permission === "granted" && notifItem) {
+          new Notification(notifItem.title || "CFC নোটিফিকেশন", {
+            body: `${notifItem.tagLabel || "আপডেট"}: ${notifItem.message || ""}`,
+            icon: "logo.png",
+            tag: notifItem.id || ("cfc_n_" + Date.now())
+          });
+        }
+      } catch (e) {}
+    }
+
+    function handleLiveBannerClick(ev) {
+      if (ev) ev.stopPropagation();
+      const banner = document.getElementById("liveNotifBanner");
+      if (banner) banner.classList.remove("show");
+      const panel = document.getElementById("notifPanelBox");
+      if (panel) {
+        panel.classList.add("open");
+        renderAppNotifications();
+      }
+    }
+
+    function getNotifClearedAt() {
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem(NOTIF_CLEARED_AT_KEY) : null;
+        return raw ? parseInt(raw, 10) || 0 : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function setNotifClearedAt(ts) {
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(NOTIF_CLEARED_AT_KEY, String(ts || Date.now()));
+        }
+      } catch (e) {}
+    }
+
+    function mergeNotificationLists(listA, listB) {
+      const map = new Map();
+      const clearedAt = getNotifClearedAt();
+      const combined = [].concat(Array.isArray(listA) ? listA : [], Array.isArray(listB) ? listB : []);
+      combined.forEach((n, idx) => {
+        if (!n || typeof n !== "object") return;
+        const ts = typeof n.createdAt === "number" ? n.createdAt : 0;
+        if (clearedAt > 0 && ts > 0 && ts <= clearedAt) return;
+        const key = n.id
+          ? String(n.id)
+          : `${n.tagLabel || ""}|${n.title || ""}|${n.message || ""}|${n.time || ""}|${idx}`;
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, Object.assign({}, n, { id: n.id || key, createdAt: ts || (Date.now() - idx) }));
+        } else {
+          const mergedIsRead = Boolean(existing.isRead && n.isRead);
+          map.set(
+            key,
+            Object.assign({}, existing, n, {
+              id: existing.id || n.id || key,
+              createdAt: Math.max(existing.createdAt || 0, ts || 0),
+              isRead: mergedIsRead
+            })
+          );
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
 
     function readAppNotifications() {
       const fromDb = (typeof normalizeFirebaseArray === "function" && db && db.notifications)
         ? normalizeFirebaseArray(db.notifications)
         : (Array.isArray(db && db.notifications) ? db.notifications : []);
-      if (fromDb && fromDb.length) return fromDb;
+      let fromStorage = [];
       try {
         const raw = window.localStorage ? window.localStorage.getItem(NOTIF_STORAGE_KEY) : null;
         const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-      } catch (e) {
-        return [];
-      }
+        if (Array.isArray(arr)) fromStorage = arr;
+      } catch (e) {}
+      const merged = mergeNotificationLists(fromDb, fromStorage);
+      if (db) db.notifications = merged;
+      return merged;
     }
 
     function writeAppNotifications(list, syncCloud) {
@@ -1847,18 +2045,25 @@
     }
 
     function pushAppNotification(tagLabel, title, message, targetRole) {
-      const list = readAppNotifications();
-      list.unshift({
-        id: "n_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      requestWebNotificationPermissionIfNeeded();
+      const nowTs = Date.now();
+      const newItem = {
+        id: "n_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
+        createdAt: nowTs,
         tagLabel: tagLabel || "নোটিফিকেশন",
         title: title || "নতুন আপডেট",
         message: message || "",
         targetRole: targetRole || "all",
-        time: new Date().toLocaleString("bn-BD", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+        time: new Date(nowTs).toLocaleString("bn-BD", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
         isRead: false
-      });
-      writeAppNotifications(list, true);
+      };
+      __cfcSeenNotifIds.add(String(newItem.id));
+      const current = readAppNotifications();
+      current.unshift(newItem);
+      const merged = mergeNotificationLists([newItem], current);
+      writeAppNotifications(merged, true);
       renderAppNotifications();
+      triggerAlertFeedback(newItem);
     }
 
     function getFilteredNotifsForSession() {
@@ -1900,6 +2105,9 @@
 
     function toggleNotifPanel(ev) {
       if (ev) ev.stopPropagation();
+      requestWebNotificationPermissionIfNeeded();
+      const banner = document.getElementById("liveNotifBanner");
+      if (banner) banner.classList.remove("show");
       const panel = document.getElementById("notifPanelBox");
       if (panel) {
         panel.classList.toggle("open");
@@ -1909,17 +2117,18 @@
 
     function markSingleNotifRead(id) {
       const list = readAppNotifications().map((n) => (n.id === id ? Object.assign({}, n, { isRead: true }) : n));
-      writeAppNotifications(list);
+      writeAppNotifications(list, true);
       renderAppNotifications();
     }
 
     function markAllNotifsRead() {
       const list = readAppNotifications().map((n) => Object.assign({}, n, { isRead: true }));
-      writeAppNotifications(list);
+      writeAppNotifications(list, true);
       renderAppNotifications();
     }
 
     function clearAllNotifs() {
+      setNotifClearedAt(Date.now());
       writeAppNotifications([], true);
       renderAppNotifications();
       showToast("সব নোটিফিকেশন মুছে ফেলা হয়েছে");
@@ -1980,6 +2189,7 @@
     }
 
     function hideBkashLockScreen() {
+      requestWebNotificationPermissionIfNeeded();
       const lockEl = document.getElementById("bkashLockScreen");
       if (lockEl) lockEl.classList.add("hidden");
       const err = document.getElementById("bkashLockErrorMsg");
@@ -2447,18 +2657,53 @@
         if (!json || typeof json !== "object") return;
         const remoteDb = (json.db && typeof json.db === "object") ? json.db : json;
         let changed = false;
+
         Object.keys(db).forEach((k) => {
+          if (k === "notifications") return;
           const arr = normalizeFirebaseArray(remoteDb[k]);
           if (arr !== null) {
             db[k] = arr;
             changed = true;
           }
         });
+
+        const remoteNotifs = normalizeFirebaseArray(remoteDb.notifications) || [];
+        const mergedNotifs = mergeNotificationLists(remoteNotifs, readAppNotifications());
+        db.notifications = mergedNotifs;
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(mergedNotifs));
+          }
+        } catch (e) {}
+
+        let brandNewRemoteNotif = null;
+        if (!__cfcInitializedNotifBaseline) {
+          mergedNotifs.forEach((n) => {
+            if (n && n.id) __cfcSeenNotifIds.add(String(n.id));
+          });
+          __cfcInitializedNotifBaseline = true;
+        } else {
+          const freshItems = mergedNotifs.filter((n) => n && n.id && !__cfcSeenNotifIds.has(String(n.id)));
+          if (freshItems.length > 0) {
+            brandNewRemoteNotif = freshItems[0];
+            freshItems.forEach((n) => __cfcSeenNotifIds.add(String(n.id)));
+          }
+        }
+
+        if (remoteNotifs.length > 0 || mergedNotifs.length > 0) {
+          changed = true;
+        }
+
         if (changed) {
           sortMembersBySerialOrder();
           saveDB();
           renderAll();
-          if (showMsg) showToast("Firebase থেকে সর্বশেষ ডাটা লোড হয়েছে");
+          if (showMsg) {
+            showToast("Firebase থেকে সর্বশেষ ডাটা ও নোটিফিকেশন লোড হয়েছে");
+          } else if (brandNewRemoteNotif) {
+            triggerAlertFeedback(brandNewRemoteNotif);
+            showToast(`🔔 ${brandNewRemoteNotif.title || "নতুন নোটিফিকেশন এসেছে"}`);
+          }
         }
       } catch (err) {}
     }
@@ -2911,12 +3156,15 @@
         appendWorkLog("admission", record, editIdx !== null ? "তথ্য এডিট" : "নতুন আবেদন (পেন্ডিং)");
         pushAppNotification("ভর্তি আবেদন", `ভর্তি আবেদন: ${record.applicant_name || "আবেদনকারী"}`, `মোবাইল: ${record.phone || "-"} • আইডি: ${record.app_id || "-"}`, "all");
       } else if (sheetKey === "bank") {
-        const amtText = record.bank_deposit || record.bank_withdraw || record.admission_fee || "টাকা এন্ট্রি";
         pushAppNotification("টাকা এন্ট্রি", `টাকা এন্ট্রি (${record.date || "আজ"})`, `জমা: ${record.bank_deposit || "0"} • উত্তোলন: ${record.bank_withdraw || "0"} • এন্ট্রি: ${record.entry_by || "-"}`, "all");
       } else if (sheetKey === "expenses") {
         pushAppNotification("খরচের বিবরণ", `খরচ এন্ট্রি (${record.date || "আজ"})`, `সংগঠনের খরচ: ${record.org_expense || "0"} • বর্ষপূর্তি খরচ: ${record.anniversary_expense || "0"}`, "all");
-      } else if (sheetKey === "members" && editIdx === null) {
-        pushAppNotification("নতুন সদস্য", `নতুন সদস্য যুক্ত: ${record.name || "সদস্য"}`, `আইডি: ${record.member_id || "-"} • জমা: ${record.total_deposit || record.deposit_amount || "0"}`, "all");
+      } else if (sheetKey === "members") {
+        pushAppNotification("সদস্য তালিকা", `${editIdx !== null ? "সদস্য আপডেট" : "নতুন সদস্য যুক্ত"}: ${record.name || "সদস্য"}`, `আইডি: ${record.member_id || "-"} • জমা: ${record.total_deposit || record.deposit_amount || "0"} • বাকি: ${record.due_amount || "0"}`, "all");
+      } else if (sheetKey === "loans") {
+        pushAppNotification("লোন তালিকা", `${editIdx !== null ? "লোন আপডেট" : "নতুন লোন যুক্ত"}: ${record.borrower_name || "লোন গ্রহিতা"}`, `আইডি: ${record.loan_id || "-"} • লোন: ${record.loan_amount || "0"} • বাকি: ${record.due || "0"}`, "all");
+      } else if (sheetKey === "committee") {
+        pushAppNotification("কমিটি তালিকা", `${editIdx !== null ? "কমিটি আপডেট" : "নতুন কমিটি যুক্ত"}: ${record.name || "সদস্য"}`, `পদবি: ${record.designation || "-"}`, "all");
       }
 
       saveDB();
@@ -3312,8 +3560,14 @@
       const item = (db[listKey] || [])[idx];
       if (!item) return;
       item.status = newStatus;
-      saveDB();
       appendWorkLog(kind, item, `স্ট্যাটাস → ${newStatus}`);
+      pushAppNotification(
+        kind === "loan" ? "লোন স্ট্যাটাস" : "ভর্তি স্ট্যাটাস",
+        `${item.applicant_name || "আবেদনকারী"} — ${newStatus}`,
+        `আইডি: ${item.app_id || "-"} • নতুন স্ট্যাটাস: ${newStatus}`,
+        "all"
+      );
+      saveDB();
       renderAll();
       syncRecordToSheetDB(listKey, item, "update");
       showToast(`স্ট্যাটাস "${newStatus}" করা হয়েছে`);
@@ -3672,10 +3926,17 @@
     }
 
     loadDB();
+    db.notifications = readAppNotifications();
+    db.notifications.forEach((n) => {
+      if (n && n.id) __cfcSeenNotifIds.add(String(n.id));
+    });
     sortMembersBySerialOrder();
     applySessionPermissions();
     renderAll();
     loadFromSheetDB(false);
+    setInterval(() => {
+      loadFromSheetDB(false);
+    }, 5000);
     showBkashLockScreen("");
   </script>
 </body>
