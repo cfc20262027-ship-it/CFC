@@ -23,14 +23,14 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '21
+          java-version: '21'
 
       - name: Prepare web assets
         run: |
           mkdir -p www
           cp index.html www/index.html
 
-      - name: Initialize Capacitor project
+      - name: Initialize Capacitor project and sync Android
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -47,5 +47,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CFC-Android-APK
+          name: cfc-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
