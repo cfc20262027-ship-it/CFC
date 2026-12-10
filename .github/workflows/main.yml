@@ -40,32 +40,13 @@ jobs:
 
       - name: Copy custom app icon
         run: |
-          python3 - << 'EOF'
-          import glob, os
-          from PIL import Image
-
-          src = Image.open("1000034266-removebg-preview.png").convert("RGBA")
-          bg = Image.new("RGBA", src.size, (255, 255, 255, 255))
-          flat = Image.alpha_composite(bg, src).convert("RGB")
-
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-
-          for xml in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher*.xml"):
-              os.remove(xml)
-
-          for folder, px in sizes.items():
-              d = os.path.join("android/app/src/main/res", folder)
-              if os.path.isdir(d):
-                  resized = flat.resize((px, px), Image.Resampling.LANCZOS)
-                  for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-                      resized.save(os.path.join(d, name), format="PNG")
-          EOF
+          rm -rf android/app/build/generated
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp 1000034266-removebg-preview.png "$dir/ic_launcher.png"
+            cp 1000034266-removebg-preview.png "$dir/ic_launcher_round.png"
+            cp 1000034266-removebg-preview.png "$dir/ic_launcher_foreground.png"
+          done
 
       - name: Build Debug APK
         run: |
