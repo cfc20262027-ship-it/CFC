@@ -1,207 +1,4384 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans Bengali', Arial, sans-serif; }
-  body { background: #f3f6fb; color: #1f2937; padding: 14px; }
-  .topbar {
-    background: #143d7a; color: #fff; padding: 12px 14px; border-radius: 12px;
-    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
-  }
-  .topbar-left { display: flex; align-items: center; gap: 10px; }
-  .logo-circle {
-    width: 42px; height: 42px; border-radius: 50%; background: #ffffff; color: #143d7a;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
-    border: 2px solid #93c5fd; flex-shrink: 0;
-  }
-  .org-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
-  .org-sub { font-size: 11px; color: #dbeafe; margin-top: 2px; }
-  .sync-btn {
-    background: #f59e0b; color: #111827; border: none; padding: 7px 12px;
-    border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
-  }
-  .stats-row {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
-  }
-  .stat-card {
-    background: #fff; border-radius: 10px; padding: 10px 8px; text-align: center;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid #e5e7eb;
-  }
-  .stat-label { font-size: 11px; color: #4b5563; line-height: 1.3; }
-  .stat-val { font-size: 16px; font-weight: 700; color: #143d7a; margin-top: 4px; }
-  .section-heading { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 10px; }
-  .user-card {
-    background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid #e5e7eb;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .user-left { display: flex; align-items: center; gap: 10px; }
-  .avatar-box {
-    width: 44px; height: 44px; border-radius: 10px; background: #eff6ff; color: #1d4ed8;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;
-    border: 1px solid #bfdbfe; flex-shrink: 0;
-  }
-  .meta-line { font-size: 11.5px; color: #374151; margin-bottom: 3px; font-weight: 600; }
-  .install-tag { color: #047857; font-weight: 700; }
-  .name-line { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 3px; }
-  .sub-line { font-size: 11px; color: #6b7280; line-height: 1.4; }
-  .active-badge {
-    background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 700;
-    padding: 5px 10px; border-radius: 999px; white-space: nowrap;
-  }
-  .bottom-nav {
-    position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-    border-top: 1px solid #e5e7eb; display: grid; grid-template-columns: 1fr 1fr;
-    gap: 8px; padding: 8px 12px;
-  }
-  .nav-btn {
-    padding: 10px; border-radius: 10px; border: 1px solid #d1d5db; background: #f9fafb;
-    font-weight: 700; font-size: 13px; color: #1f2937; cursor: pointer;
-  }
-  .spacer { height: 56px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল (CFC)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#0f6cbd" />
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --primary-light: #e8f2fc;
+      --accent: #107c41;
+      --accent-light: #e7f6ed;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dce7f3;
+      --danger: #e11d48;
+      --warning: #b36b00;
+      --shadow: 0 4px 14px rgba(15, 76, 129, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Hind Siliguri", "Noto Sans Bengali", Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 140px;
+      line-height: 1.45;
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 12px 10px 12px 12px;
+      border-bottom-left-radius: 18px;
+      border-bottom-right-radius: 18px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 3px 10px rgba(9, 74, 133, 0.2);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .brand-text-wrap {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    }
+
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-title {
+      font-size: clamp(11.5px, 3.1vw, 15.5px);
+      font-weight: 700;
+      line-height: 1.22;
+      white-space: normal;
+      word-break: keep-all;
+    }
+
+    .brand-slogan {
+      font-size: clamp(10px, 2.65vw, 12px);
+      opacity: 0.94;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    .pill-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .admin-pill {
+      background: #ffd859;
+      color: #261e00;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 14px auto;
+      padding: 0 14px;
+    }
+
+    .sub-page-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sub-page-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sub-page-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-home-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      white-space: nowrap;
+    }
+
+    .sub-page-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .plus-add-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #0b5c30);
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(16, 124, 65, 0.28);
+      flex-shrink: 0;
+    }
+
+    .plus-add-btn:active {
+      transform: scale(0.95);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .member-welcome {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .member-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 0 12px;
+      gap: 8px;
+    }
+
+    .member-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .member-id-tag {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: #f8fbff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .val-green { color: var(--accent); }
+    .val-blue { color: var(--primary); }
+    .val-red { color: var(--danger); }
+
+    .section-heading {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .service-tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 8px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .service-tile:active {
+      transform: scale(0.98);
+      border-color: var(--primary);
+    }
+
+    .tile-icon {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .tile-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .info-banner {
+      background: #eef5ff;
+      border: 1px solid #cfe2fc;
+      color: #164985;
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .directory-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .directory-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e3ebf5;
+      border-radius: 14px;
+      padding: 12px 14px;
+      width: 100%;
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .member-photo-img {
+      width: 48px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid #cbd8e8;
+      flex-shrink: 0;
+      background: #e8f2fc;
+      display: block;
+    }
+
+    .avatar-square {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #e8f2fc;
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .item-id-line {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .item-name-line {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+
+    .item-sub-line {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .item-actions-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-edit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #eef5ff;
+      color: var(--primary-dark);
+      border: 1px solid #b8d3f2;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-edit-btn:active {
+      transform: scale(0.96);
+    }
+
+    .status-badge {
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .status-paid {
+      color: var(--accent);
+      background: var(--accent-light);
+      border: 1px solid #bfe7cf;
+    }
+
+    .status-pending {
+      color: var(--warning);
+      background: #fff7e6;
+      border: 1px solid #f5d89e;
+    }
+
+    .status-neutral {
+      color: var(--primary-dark);
+      background: var(--primary-light);
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .form-grid.two-col {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group.full-span {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c9d5e3;
+      border-radius: 8px;
+      font-size: 13.5px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-success {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #eef2f6;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-danger-outline {
+      background: #fff5f7;
+      color: var(--danger);
+      border: 1px solid #f0b8c2;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      z-index: 450;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 54px;
+      left: 12px;
+      right: 12px;
+      height: 68px;
+      background: #ffffff;
+      border: 1.5px solid #c9d9ec;
+      border-radius: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 6px;
+      z-index: 80;
+      box-shadow: 0 8px 24px rgba(9, 74, 133, 0.16);
+    }
+
+    .nav-btn {
+      background: #f4f8fd;
+      border: 1px solid #dce7f3;
+      border-radius: 15px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #243447;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn .nav-emoji {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border-color: var(--primary-dark);
+      box-shadow: 0 4px 12px rgba(15, 108, 189, 0.28);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1b2430;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      z-index: 520;
+      display: none;
+      max-width: 92%;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    @keyframes cfcBellPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); box-shadow: 0 0 0 6px rgba(255, 216, 89, 0.45); }
+    }
+
+    .notif-bell-btn.alert-pulse {
+      animation: cfcBellPulse 0.75s ease 3;
+      background: rgba(255, 216, 89, 0.28);
+      border-color: #ffd859;
+    }
+
+    .live-notif-banner {
+      display: none;
+      position: fixed;
+      top: 68px;
+      left: 12px;
+      right: 12px;
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: var(--text);
+      border: 1.5px solid #0f6cbd;
+      border-left: 5px solid #107c41;
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 28px rgba(9, 50, 86, 0.24);
+      z-index: 510;
+      cursor: pointer;
+    }
+
+    .live-notif-banner.show {
+      display: block;
+    }
+
+    .live-notif-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 2px;
+    }
+
+    .live-notif-banner-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .live-notif-banner-msg {
+      font-size: 12px;
+      color: #334155;
+      margin-top: 2px;
+    }
+
+    .status-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .st-btn {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f8fbff;
+      color: var(--text);
+    }
+    .st-btn.active-pending {
+      background: #fff4d6;
+      border-color: #e6b84c;
+      color: #7a4f00;
+    }
+    .st-btn.active-approved {
+      background: #dcf5e6;
+      border-color: #2f9e5b;
+      color: #0d5c2c;
+    }
+    .st-btn.active-rejected {
+      background: #ffe3e8;
+      border-color: #e0526a;
+      color: #8f162c;
+    }
+
+    .dash-summary-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dash-metric-card {
+      background: #ffffff;
+      border: 1px solid #dce8f5;
+      border-radius: 14px;
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(15, 108, 189, 0.05);
+    }
+    .dash-metric-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .dash-metric-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .dash-metric-value.plain {
+      color: #263238;
+    }
+    .dash-check-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .member-row-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border-bottom: 1px solid #e6edf5;
+      padding: 10px 6px;
+    }
+    .member-row-card:last-child {
+      border-bottom: none;
+    }
+    .member-row-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1 1 auto;
+      cursor: pointer;
+    }
+    .member-row-photo {
+      width: 54px;
+      height: 62px;
+      border-radius: 4px;
+      object-fit: cover;
+      border: 1px solid #d5e0ec;
+      flex-shrink: 0;
+      background: #eef4fa;
+      display: block;
+    }
+    .member-row-avatar {
+      width: 54px;
+      height: 62px;
+      border-radius: 4px;
+      background: #e8f2fc;
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .member-row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .member-row-id {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b69b8;
+      line-height: 1.3;
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .member-row-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b69b8;
+      line-height: 1.32;
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .member-row-name span,
+    .member-row-id span {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .member-row-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .member-due-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #d93025;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .member-paid-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0b69b8;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .member-admin-mini {
+      display: flex;
+      gap: 4px;
+    }
+
+    .app-status-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e3ebf5;
+      border-radius: 14px;
+      padding: 12px 14px;
+      width: 100%;
+    }
+    .app-status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .app-status-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .app-status-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .app-status-id {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      word-break: break-word;
+    }
+    .app-status-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .app-status-sub {
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .app-status-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .app-tap-hint {
+      font-size: 11px;
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    .pin-error-msg {
+      color: var(--danger);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    .bkash-lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: linear-gradient(160deg, #0f4c81 0%, #093256 55%, #051f38 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 20px 24px;
+      overflow-y: auto;
+    }
+    .bkash-lock-screen.hidden {
+      display: none;
+    }
+    .bkash-lock-top {
+      text-align: center;
+      margin-top: 8px;
+    }
+    .bkash-lock-logo-wrap {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      padding: 4px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .bkash-lock-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .bkash-lock-org {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: 0.2px;
+    }
+    .bkash-lock-slogan {
+      font-size: 13px;
+      opacity: 0.92;
+      margin-top: 4px;
+    }
+    .bkash-lock-card {
+      width: 100%;
+      max-width: 420px;
+      margin: 22px auto;
+      background: #ffffff;
+      color: #1b2430;
+      border-radius: 22px;
+      padding: 22px 18px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+    }
+    .bkash-lock-heading {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .bkash-lock-sub {
+      font-size: 12.5px;
+      color: #5d6b7a;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .bkash-role-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: #f0f7ff;
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid #cfe2fc;
+    }
+    .bkash-role-pill {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--primary-dark);
+      transition: all 0.15s ease;
+    }
+    .bkash-role-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 76, 129, 0.28);
+    }
+    .bkash-pass-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #bfd7f2;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 1px;
+      color: #1b2430;
+      background: #f8fbff;
+    }
+    .bkash-pass-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+    .bkash-submit-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 76, 129, 0.3);
+    }
+    .bkash-submit-btn:active {
+      transform: scale(0.98);
+    }
+    .bkash-lock-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #e2ebf5;
+    }
+    .bkash-link-btn {
+      background: #f0f7ff;
+      color: var(--primary-dark);
+      border: 1px solid #c5daf4;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bkash-lock-footer {
+      text-align: center;
+      font-size: 11.5px;
+      opacity: 0.85;
+    }
+    body.member-readonly .plus-add-btn,
+    body.member-readonly .icon-edit-btn,
+    body.member-readonly .btn-danger-outline,
+    body.member-readonly .member-admin-mini {
+      display: none !important;
+    }
+
+    .header-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .notif-bell-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .notif-bell-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #e11d48;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--primary-dark);
+    }
+    .notif-bell-badge.hidden {
+      display: none;
+    }
+    .notif-panel-box {
+      display: none;
+      position: fixed;
+      top: 64px;
+      right: 12px;
+      width: min(370px, calc(100vw - 24px));
+      max-height: 72vh;
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 14px 34px rgba(9, 50, 86, 0.24);
+      z-index: 260;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .notif-panel-box.open {
+      display: flex;
+    }
+    .notif-panel-head {
+      padding: 11px 14px;
+      background: #f4f8fd;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+    .notif-panel-btns {
+      display: flex;
+      gap: 6px;
+    }
+    .notif-mini-btn {
+      border: 1px solid #c5daf4;
+      background: #ffffff;
+      color: var(--primary-dark);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .notif-panel-list {
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .notif-row-card {
+      border: 1px solid #e2ebf5;
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #ffffff;
+      cursor: pointer;
+    }
+    .notif-row-card.unread {
+      background: #eef6ff;
+      border-color: #b8d3f2;
+    }
+    .notif-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .notif-type-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .notif-row-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .notif-row-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .notif-row-msg {
+      font-size: 12px;
+      color: #334155;
+      margin-top: 2px;
+    }
+  </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="topbar-left">
-      <div class="logo-circle">CFC</div>
-      <div>
-        <div class="org-title">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল</div>
-        <div class="org-sub">সংহতি, শক্তি, অগ্রগতি</div>
+
+  <div id="bkashLockScreen" class="bkash-lock-screen" role="dialog" aria-modal="true" aria-label="লক স্ক্রিন লগইন">
+    <div class="bkash-lock-top">
+      <div class="bkash-lock-logo-wrap">
+        <img src="logo.png" onerror="this.onerror=null;this.src='https://i.postimg.cc/kGq0bg23/cfc-logo-jpg.jpg';" alt="CFC লোগো" />
+      </div>
+      <div class="bkash-lock-org">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল</div>
+      <div class="bkash-lock-slogan">সংযোগে শক্তি, সমৃদ্ধিতে অগ্রগতি • নিরাপত্তা লক স্ক্রিন</div>
+    </div>
+
+    <form class="bkash-lock-card" id="bkashLockForm" onsubmit="handleBkashLockLogin(event)">
+      <div class="bkash-lock-heading">🔐 অ্যাপে প্রবেশ করুন</div>
+      <div class="bkash-lock-sub" id="bkashLockHint">অ্যাডমিন পাসওয়ার্ড অথবা সদস্য পাসওয়ার্ড দিয়ে লগইন করুন</div>
+
+      <div class="bkash-role-pills">
+        <button type="button" class="bkash-role-pill active" id="pillRoleAuto" onclick="selectLockRoleHint('auto')">🔑 পাসওয়ার্ড লগইন</button>
+        <button type="button" class="bkash-role-pill" id="pillRoleAdmin" onclick="selectLockRoleHint('admin')">🛡️ অ্যাডমিন মোড</button>
+      </div>
+
+      <input type="password" id="bkashLockPassInput" class="bkash-pass-input" placeholder="পাসওয়ার্ড / পিন লিখুন" autocomplete="current-password" required />
+      <div class="pin-error-msg" id="bkashLockErrorMsg" style="text-align:center;"></div>
+
+      <button type="submit" class="bkash-submit-btn">লগইন করুন →</button>
+
+      <div class="bkash-lock-actions">
+        <button type="button" class="bkash-link-btn" onclick="openPinChangeModal(event)">🔄 অ্যাডমিন পিন পরিবর্তন</button>
+        <button type="button" class="bkash-link-btn" onclick="openMemberPinChangeModal(event)">🔐 সদস্যদের পিন পরিবর্তন</button>
+        <button type="button" class="bkash-link-btn" onclick="focusAdminPasswordInput()">🔒 অ্যাডমিন পাসওয়ার্ড</button>
+      </div>
+    </form>
+
+    <div class="bkash-lock-footer">CFC নিরাপদ সদস্য ও অ্যাডমিন পোর্টাল</div>
+  </div>
+
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand-box">
+        <div class="brand-badge">
+          <img src="logo.png" onerror="this.onerror=null;this.src='https://i.postimg.cc/kGq0bg23/cfc-logo-jpg.jpg';" alt="CFC লোগো" />
+        </div>
+        <div class="brand-text-wrap">
+          <div class="brand-title">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল</div>
+          <div class="brand-slogan">সংযোগে শক্তি, সমৃদ্ধিতে অগ্রগতি</div>
+        </div>
+      </div>
+      <div class="header-right-actions">
+        <button type="button" class="notif-bell-btn" id="notifBellBtn" onclick="toggleNotifPanel(event)" aria-label="নোটিফিকেশন" title="নোটিফিকেশন">
+          🔔
+          <span class="notif-bell-badge hidden" id="notifBellBadge">0</span>
+        </button>
+        <button type="button" class="pill-btn admin-pill" id="adminToggleBtn" onclick="handleHeaderSessionAction()">🔄 সিংক</button>
       </div>
     </div>
-    <button class="sync-btn" onclick="syncUsers()">↻ সিংক</button>
+  </header>
+
+  <div class="live-notif-banner" id="liveNotifBanner" onclick="handleLiveBannerClick(event)">
+    <div class="live-notif-banner-top">
+      <span id="liveNotifTag">🔔 নতুন নোটিফিকেশন</span>
+      <span id="liveNotifTime">এখনই</span>
+    </div>
+    <div class="live-notif-banner-title" id="liveNotifTitle"></div>
+    <div class="live-notif-banner-msg" id="liveNotifMsg"></div>
   </div>
 
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="stat-label">মোট ব্যবহারকারী</div>
-      <div class="stat-val" id="totalUsers">১ জন</div>
+  <div class="notif-panel-box" id="notifPanelBox" onclick="event.stopPropagation()">
+    <div class="notif-panel-head">
+      <span>🔔 নোটিফিকেশন</span>
+      <div class="notif-panel-btns">
+        <button type="button" class="notif-mini-btn" onclick="markAllNotifsRead()">সব পঠিত</button>
+        <button type="button" class="notif-mini-btn" onclick="clearAllNotifs()">মুছুন</button>
+      </div>
     </div>
-    <div class="stat-card">
-      <div class="stat-label">সক্রিয় (৫ মিনিট)</div>
-      <div class="stat-val" id="activeUsers">১ জন</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">মোট পিন লগইন</div>
-      <div class="stat-val" id="pinLogins">১ জন</div>
-    </div>
+    <div class="notif-panel-list" id="notifPanelList"></div>
   </div>
 
-  <div class="section-heading">ব্যবহারকারীদের লাস্ট সিন ও পিন লগইন তালিকা</div>
-  <div id="userList"></div>
-  <div class="spacer"></div>
-
-  <div class="bottom-nav">
-    <button class="nav-btn" onclick="alert('হোম ভিউ সক্রিয়')">হোম</button>
-    <button class="nav-btn" onclick="alert('ড্যাশবোর্ড ভিউ সক্রিয়')">ড্যাশবোর্ড</button>
-  </div>
-
-<script>
-  const INSTALL_STATUS_TEXT = "✅ ইন্সটল হয়েছে (অ্যাপ)";
-
-  function getDeviceId() {
-    const existing = localStorage.getItem("cfc_device_id");
-    if (existing) return existing;
-    const created = "u7_l3uw5";
-    localStorage.setItem("cfc_device_id", created);
-    return created;
-  }
-
-  function formatNowBn() {
-    return "১২ ডিসে, ২০২৬, ০১:৫১:০০ PM";
-  }
-
-  function loadAndDeduplicateRecords() {
-    const deviceId = getDeviceId();
-    const raw = JSON.parse(localStorage.getItem("cfc_user_sessions") || "[]");
-
-    const mergedByDevice = new Map();
-    const fallbackEntries = raw.length ? raw : [
-      {
-        id: "CFC-04",
-        role: "সদস্য",
-        name: "জয়নাল আবেদীন (১)",
-        avatarText: "জয়",
-        lastSeen: formatNowBn(),
-        deviceId: deviceId,
-        pinLogin: true
-      }
-    ];
-
-    for (const item of fallbackEntries) {
-      const key = item.deviceId || deviceId;
-      if (!mergedByDevice.has(key)) {
-        mergedByDevice.set(key, {
-          id: item.id || "CFC-04",
-          role: item.role || "সদস্য",
-          name: item.name || "জয়নাল আবেদীন (১)",
-          avatarText: item.avatarText || "জয়",
-          lastSeen: item.lastSeen || formatNowBn(),
-          deviceId: key,
-          pinLogin: item.pinLogin !== false
-        });
-      } else {
-        const prev = mergedByDevice.get(key);
-        mergedByDevice.set(key, {
-          id: item.id || prev.id,
-          role: item.role || prev.role,
-          name: item.name || prev.name,
-          avatarText: item.avatarText || prev.avatarText,
-          lastSeen: item.lastSeen || prev.lastSeen,
-          deviceId: key,
-          pinLogin: prev.pinLogin || item.pinLogin
-        });
-      }
-    }
-
-    const deduped = Array.from(mergedByDevice.values());
-    localStorage.setItem("cfc_user_sessions", JSON.stringify(deduped));
-    return deduped;
-  }
-
-  function renderList() {
-    const users = loadAndDeduplicateRecords();
-    const container = document.getElementById("userList");
-    container.innerHTML = "";
-
-    users.forEach((u) => {
-      const idPrefix = u.id ? `আইডি: ${u.id} • ` : "";
-      const card = document.createElement("div");
-      card.className = "user-card";
-      card.innerHTML = `
-        <div class="user-left">
-          <div class="avatar-box">${u.avatarText}</div>
-          <div>
-            <div class="meta-line">${idPrefix}${u.role} • <span class="install-tag">${INSTALL_STATUS_TEXT}</span></div>
-            <div class="name-line">👤 ${u.name}</div>
-            <div class="sub-line">🕒 লাস্ট সিন: ${u.lastSeen} • ডিভাইস: ${u.deviceId}</div>
+  <main class="container">
+    <section id="view-home" class="view-section active">
+      <div class="card">
+        <div class="member-welcome">সকল শিট ও এন্ট্রি প্যানেল প্রস্তুত</div>
+        <div class="member-name-row">
+          <div class="member-name" id="homeActiveTitle">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল</div>
+          <div class="member-id-tag">CFC</div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">মোট সদস্য</div>
+            <div class="stat-val val-blue" id="homeCountMembers">০ জন</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">মোট লোন</div>
+            <div class="stat-val val-green" id="homeCountLoans">০ টি</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">মোট খরচ</div>
+            <div class="stat-val val-red" id="homeCountExpenses">৳ ০</div>
           </div>
         </div>
-        <div class="active-badge">• সক্রিয়</div>
-      `;
-      container.appendChild(card);
+      </div>
+
+
+      <div class="service-grid">
+        <div class="service-tile" onclick="requestMembersSectionAccess()">
+          <div class="tile-icon">👥</div>
+          <div class="tile-title">সদস্য তালিকা</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('loans', 'লোন তালিকা')">
+          <div class="tile-icon">💳</div>
+          <div class="tile-title">লোন তালিকা</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('committee', 'কমিটি তালিকা')">
+          <div class="tile-icon">🏛️</div>
+          <div class="tile-title">কমিটি তালিকা</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('bank', 'ব্যাংক হিসাব')">
+          <div class="tile-icon">🏦</div>
+          <div class="tile-title">ব্যাংক হিসাব</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('expenses', 'খরচের বিবরণ')">
+          <div class="tile-icon">🧾</div>
+          <div class="tile-title">খরচের বিবরণ</div>
+        </div>
+        <div class="service-tile" onclick="switchView('loan-form')">
+          <div class="tile-icon">📝</div>
+          <div class="tile-title">লোন আবেদন ফরম</div>
+        </div>
+        <div class="service-tile" onclick="switchView('admission-form')">
+          <div class="tile-icon">📋</div>
+          <div class="tile-title">ভর্তি আবেদন করুন</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('loan-status', 'লোন আবেদন স্ট্যাটাস')">
+          <div class="tile-icon">📌</div>
+          <div class="tile-title">লোন আবেদন স্ট্যাটাস</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('admission-status', 'ভর্তি আবেদন স্ট্যাটাস')">
+          <div class="tile-icon">✅</div>
+          <div class="tile-title">ভর্তি আবেদন স্ট্যাটাস</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('loan-dashboard', 'লোন ড্যাশবোর্ড')">
+          <div class="tile-icon">📊</div>
+          <div class="tile-title">লোন ড্যাশবোর্ড</div>
+        </div>
+        <div class="service-tile" onclick="requestTrackerAdminAccess()">
+          <div class="tile-icon">🕵️</div>
+          <div class="tile-title">ব্যবহারকারী ট্র্যাকার</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-dashboard" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">ড্যাশবোর্ড</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-banner">যেকোনো শিটে নতুন এন্ট্রি বা এডিট করলে নিচের সব হিসাব স্বয়ংক্রিয়ভাবে যোগ হয়ে এখানে আপডেট হবে।</div>
+        <div class="dash-summary-stack">
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">সর্বমোট সদস্যদের জমা</div>
+            <div class="dash-metric-value" id="dashTotalMembersDeposit">০</div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">সর্বমোট বাকি</div>
+            <div class="dash-metric-value" id="dashTotalDue">০</div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">সর্বমোট অগ্রিম জমা</div>
+            <div class="dash-metric-value" id="dashTotalAdvance">০</div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">সর্বমোট স্পেশাল কালেকশন</div>
+            <div class="dash-metric-value" id="dashTotalSpecial">০</div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">জরিমানা / বিলম্ব ফিঃ</div>
+            <div class="dash-metric-value" id="dashTotalFineFee">০</div>
+          </div>
+
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট ক্যাশ জমা</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalCashIn">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট ক্যাশ উত্তোলন</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalCashOut">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট প্রফিট</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalProfit">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট সমিতির খরচ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalOrgExpense">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট ব্যাংক সার্ভিস সার্চ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalServiceCharge">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট সদস্য ভর্তি ফিঃ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalAdmissionFee">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট বর্ষপূর্তি অনুষ্ঠান ফিঃ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalAnnivFee">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট বর্ষপূর্তি অনুষ্ঠান খরচ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="dashTotalAnnivExpense">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট জরিমানা</div>
+            <div class="dash-metric-value plain" id="dashTotalFineOnly">০</div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট জরুরি তহবিল ফান্ড</div>
+            <div class="dash-metric-value plain" id="dashTotalEmergencyFund">০</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-loan-dashboard" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">লোন ড্যাশবোর্ড</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-banner">লোন তালিকার সকল হিসাব (ইনভেস্ট, প্রসেসিং ফি, মোট খরচ, কিস্তি পরিশোধ, অবশিষ্ট টাকা ও মোট লোন বাকি) এখানে আলাদাভাবে দেখানো হয়েছে।</div>
+        <div class="dash-summary-stack">
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট লোন ইনভেস্ট</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashTotalInvest">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">লোন প্রসেসিং ফিঃ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashProcessingFee">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট খরচ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashTotalExpense">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট কিস্তি পরিশোধ</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashTotalPaid">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">অবশিষ্ট টাকা</div>
+            <div class="dash-metric-value"><span class="dash-check-badge">✓</span><span id="loanDashRemaining">০</span></div>
+          </div>
+          <div class="dash-metric-card">
+            <div class="dash-metric-label">মোট লোন বাকি</div>
+            <div class="dash-metric-value plain" id="loanDashTotalDue">০</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-activity" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">ব্যবহারকারী ও লগইন ট্র্যাকার</div>
+        </div>
+        <div class="sub-page-actions" id="trackerHeaderActions" style="display:none;">
+          <button type="button" class="btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="lockTrackerSession()">🔒 লক</button>
+          <button type="button" class="btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="refreshActivityTrackerNow()">🔄 রিফ্রেশ</button>
+        </div>
+      </div>
+
+      <div id="trackerAdminGateCard" class="card" style="text-align:center; padding:22px 16px;">
+        <div style="font-size:34px; margin-bottom:8px;">🔒</div>
+        <div style="font-size:16px; font-weight:800; color:var(--primary-dark); margin-bottom:6px;">শুধুমাত্র অ্যাডমিন লগইন</div>
+        <div style="font-size:13px; color:var(--muted); margin-bottom:14px;">এই ট্র্যাকারটি শুধুমাত্র অ্যাডমিন পাসওয়ার্ড দিয়ে দেখা যাবে। অন্য কোনো পাসওয়ার্ড দিয়ে প্রবেশ করা যাবে না।</div>
+        <button type="button" class="btn-primary" onclick="openTrackerOnlyLoginModal()">🔑 অ্যাডমিন পাসওয়ার্ড দিয়ে লগইন করুন</button>
+      </div>
+
+      <div id="trackerContentCard" class="card" style="display:none;">
+        <div class="info-banner">কে কে অ্যাপসটি ব্যবহার করছে, কার পিন দিয়ে কখন লগইন করেছে এবং সর্বশেষ লাস্ট সিন কখন ছিল—সব তথ্য Firebase-এর সাথে সিংক হয়ে এখানে দেখা যাবে।</div>
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-box">
+            <div class="stat-label">মোট ব্যবহারকারী</div>
+            <div class="stat-val val-blue" id="actTotalUsersCount">০ জন</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">সক্রিয় (৫ মিনিট)</div>
+            <div class="stat-val val-green" id="actActiveUsersCount">০ জন</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">মোট পিন লগইন</div>
+            <div class="stat-val val-blue" id="actTotalPinLogins">০ বার</div>
+          </div>
+        </div>
+        <div class="section-heading">ব্যবহারকারীদের লাস্ট সিন ও পিন লগইন তালিকা</div>
+        <div class="directory-list" id="list-activity"></div>
+      </div>
+    </section>
+
+    <section id="view-members" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">সদস্য তালিকা</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="নতুন সদস্য যোগ করুন" onclick="openRecordModal('members')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-banner">উপরের <strong>+</strong> বাটনে চাপ দিয়ে সব কলাম পূরণ করে নতুন সদস্য যোগ করুন এবং প্রতিটি সদস্যের পাশে <strong>+ / এডিট</strong> বাটনে চাপ দিয়ে টাকা বা তথ্য এডিট করুন।</div>
+        <div class="directory-list" id="list-members"></div>
+      </div>
+    </section>
+
+    <section id="view-loans" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">লোন তালিকা</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="নতুন লোন যোগ করুন" onclick="openRecordModal('loans')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-banner">উপরের <strong>+</strong> বাটনে চাপ দিয়ে লোন তালিকার সব কলাম দিয়ে নতুন লোন যোগ করুন এবং প্রতিটি লোনের পাশে <strong>+ / এডিট</strong> বাটনে চাপ দিয়ে এডিট করুন।</div>
+        <div class="directory-list" id="list-loans"></div>
+      </div>
+    </section>
+
+    <section id="view-committee" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">কমিটি তালিকা</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="কমিটি সদস্য যোগ করুন" onclick="openRecordModal('committee')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="directory-list" id="list-committee"></div>
+      </div>
+    </section>
+
+    <section id="view-bank" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">ব্যাংক হিসাব</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="ব্যাংক হিসাব এন্ট্রি যোগ করুন" onclick="openRecordModal('bank')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="directory-list" id="list-bank"></div>
+      </div>
+    </section>
+
+    <section id="view-expenses" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">খরচের বিবরণ</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="নতুন খরচ যোগ করুন" onclick="openRecordModal('expenses')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-banner">উপরের <strong>+</strong> বাটনে চাপ দিয়ে সংগঠনের খরচ, খরচের বিবরণ এবং বর্ষপূর্তি অনুষ্ঠান খরচ এন্ট্রি করুন।</div>
+        <div class="directory-list" id="list-expenses"></div>
+      </div>
+    </section>
+
+    <section id="view-loan-form" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">লোন আবেদন ফরম</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="নতুন লোন আবেদন যোগ করুন" onclick="openRecordModal('loanApps')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-heading">লোন আবেদন ফরম পূরণ করুন</div>
+        <form id="inlineForm-loanApps" onsubmit="saveInlineFormRecord(event, 'loanApps')">
+          <div id="inlineFields-loanApps" class="form-grid two-col"></div>
+          <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn-success">আবেদন জমা দিন</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-admission-form" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">ভর্তি আবেদন করুন</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="নতুন ভর্তি আবেদন যোগ করুন" onclick="openRecordModal('admissionApps')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-heading">ভর্তি আবেদন ফরম পূরণ করুন</div>
+        <form id="inlineForm-admissionApps" onsubmit="saveInlineFormRecord(event, 'admissionApps')">
+          <div id="inlineFields-admissionApps" class="form-grid two-col"></div>
+          <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn-success">আবেদন জমা দিন</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-loan-status" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">লোন আবেদন স্ট্যাটাস</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="নতুন লোন আবেদন যোগ করুন" onclick="openRecordModal('loanApps')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="directory-list" id="list-loan-status"></div>
+      </div>
+    </section>
+
+    <section id="view-admission-status" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">ভর্তি আবেদন স্ট্যাটাস</div>
+        </div>
+        <div class="sub-page-actions">
+          <button type="button" class="plus-add-btn" title="নতুন ভর্তি আবেদন যোগ করুন" onclick="openRecordModal('admissionApps')">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="directory-list" id="list-admission-status"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="প্রধান নেভিগেশন">
+    <button type="button" class="nav-btn active" id="nav-home" onclick="switchView('home')">
+      <img src="logo.png" onerror="this.style.display='none'" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid rgba(255,255,255,0.8);" />
+      <span>হোম</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-dashboard" onclick="requestProtectedViewAccess('dashboard', 'ড্যাশবোর্ড')">
+      <span class="nav-emoji">📊</span>
+      <span>ড্যাশবোর্ড</span>
+    </button>
+  </nav>
+
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom:8px;">🔒 অ্যাডমিন লগইন</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">নতুন এন্ট্রি বা এডিট করতে অ্যাডমিন পাসওয়ার্ড দিন।</p>
+      <input type="password" id="adminPassInput" placeholder="অ্যাডমিন পাসওয়ার্ড লিখুন" />
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeAdminModal()">বাতিল</button>
+        <button type="button" class="btn-primary" onclick="confirmAdminLogin()">লগইন করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="trackerAdminModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom:8px; color:var(--primary-dark);">🔒 ট্র্যাকার অ্যাডমিন লগইন</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">ব্যবহারকারী ট্র্যাকার দেখতে শুধুমাত্র অ্যাডমিন পাসওয়ার্ড দিন। সদস্য পাসওয়ার্ড দিয়ে এটি খুলবে না।</p>
+      <input type="password" id="trackerAdminPassInput" placeholder="শুধুমাত্র অ্যাডমিন পাসওয়ার্ড লিখুন" />
+      <div class="pin-error-msg" id="trackerAdminErrorMsg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeTrackerAdminModal()">বাতিল</button>
+        <button type="button" class="btn-primary" onclick="confirmTrackerAdminLogin()">লগইন করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="memberPassModal">
+    <div class="modal-box">
+      <h3 id="memberPassModalTitle" style="margin-bottom:6px; color:var(--primary-dark);">🔑 সদস্য তালিকা পাসওয়ার্ড</h3>
+      <p id="memberPassTargetLabel" style="font-size:13px; color:var(--muted); margin-bottom:10px;">সদস্য তালিকায় প্রবেশ করতে পাসওয়ার্ড লিখুন।</p>
+      <input type="password" id="memberPassInput" placeholder="পাসওয়ার্ড লিখুন" />
+      <div class="modal-actions" style="justify-content:space-between; align-items:center;">
+        <button type="button" class="btn-secondary" id="openPinChangeBtn" onclick="openPinChangeModal(event)">🔄 পিন পরিবর্তন</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-secondary" onclick="closeMemberPassModal()">বাতিল</button>
+          <button type="button" class="btn-primary" onclick="confirmMemberProfilePass()">প্রবেশ করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pinChangeModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom:6px; color:var(--primary-dark);">🔄 অ্যাডমিন পিন পরিবর্তন</h3>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">ওল্ড পিন, নিউ পিন এবং কনফার্ম পিন লিখে পিন পরিবর্তন করুন।</p>
+      <form id="pinChangeForm" onsubmit="handlePinChangeSubmit(event)">
+        <div class="form-group">
+          <label>ওল্ড পিন</label>
+          <input type="password" id="pinChangeOldPin" placeholder="ওল্ড পিন লিখুন" required />
+        </div>
+        <div class="form-group">
+          <label>নিউ পিন</label>
+          <input type="password" id="pinChangeNewPin" placeholder="নিউ পিন লিখুন" required />
+        </div>
+        <div class="form-group">
+          <label>কনফার্ম পিন</label>
+          <input type="password" id="pinChangeConfirmPin" placeholder="কনফার্ম পিন লিখুন" required />
+        </div>
+        <div class="pin-error-msg" id="pinChangeErrorMsg"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closePinChangeModal()">বাতিল</button>
+          <button type="submit" class="btn-success">পিন সেভ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="memberPinChangeModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom:6px; color:var(--primary-dark);">🔐 সদস্যদের পিন পরিবর্তন</h3>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">সদস্য আইডি, ওল্ড পিন, নিউ পিন এবং কনফার্ম পিন লিখে পিন পরিবর্তন করুন।</p>
+      <form id="memberPinChangeForm" onsubmit="handleMemberPinChangeSubmit(event)">
+        <div class="form-group">
+          <label>সদস্য আইডি</label>
+          <input type="text" id="memberPinMemberId" placeholder="সদস্য আইডি লিখুন" required />
+        </div>
+        <div class="form-group">
+          <label>ওল্ড পিন</label>
+          <input type="password" id="memberPinOldPin" placeholder="ওল্ড পিন লিখুন" required />
+        </div>
+        <div class="form-group">
+          <label>নিউ পিন</label>
+          <input type="password" id="memberPinNewPin" placeholder="নিউ পিন লিখুন" required />
+        </div>
+        <div class="form-group">
+          <label>কনফার্ম পিন</label>
+          <input type="password" id="memberPinConfirmPin" placeholder="কনফার্ম পিন লিখুন" required />
+        </div>
+        <div class="pin-error-msg" id="memberPinChangeErrorMsg"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeMemberPinChangeModal()">বাতিল</button>
+          <button type="submit" class="btn-success">পিন পরিবর্তন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="recordModal">
+    <div class="modal-box">
+      <h3 id="recordModalTitle" style="margin-bottom:10px; color:var(--primary-dark);">নতুন এন্ট্রি</h3>
+      <form id="dynamicRecordForm" onsubmit="saveDynamicRecord(event)">
+        <div id="dynamicFieldsContainer" class="form-grid two-col"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeRecordModal()">বাতিল</button>
+          <button type="submit" class="btn-success" id="saveRecordBtn">সংরক্ষণ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="appDetailModal">
+    <div class="modal-box">
+      <h3 id="appDetailTitle" style="margin-bottom:10px; color:var(--primary-dark);">আবেদনের বিস্তারিত তথ্য</h3>
+      <div id="appDetailBody" style="font-size:13px; line-height:1.6;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="closeAppDetailModal()">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="memberProfileModal">
+    <div class="modal-box">
+      <h3 id="memberProfileTitle" style="margin-bottom:10px; color:var(--primary-dark);">সদস্য বিস্তারিত তথ্য</h3>
+      <div id="memberProfileBody" style="font-size:13px; line-height:1.6;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="closeMemberProfileModal()">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    const MEMBER_ACCESS_PASS = "";
+    const ADMIN_PIN_STORAGE_KEY = "cfc_custom_admin_pin_v1";
+    let ADMIN_PASS = "CFC2026";
+
+    function loadSavedAdminPin() {
+      try {
+        const saved = window.localStorage ? window.localStorage.getItem(ADMIN_PIN_STORAGE_KEY) : null;
+        if (saved && String(saved).trim()) {
+          ADMIN_PASS = String(saved).trim();
+        }
+      } catch (e) {}
+    }
+
+    function saveCustomAdminPin(newPin) {
+      ADMIN_PASS = String(newPin).trim();
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(ADMIN_PIN_STORAGE_KEY, ADMIN_PASS);
+        }
+      } catch (e) {}
+    }
+
+    loadSavedAdminPin();
+
+    const NOTIF_STORAGE_KEY = "cfc_app_notifications_v1";
+    const NOTIF_CLEARED_AT_KEY = "cfc_app_notifications_cleared_at_v1";
+    let __cfcSeenNotifIds = new Set();
+    let __cfcBannerTimer = null;
+    let __cfcInitializedNotifBaseline = false;
+
+    function requestWebNotificationPermissionIfNeeded() {
+      try {
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    function triggerAlertFeedback(notifItem) {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([140, 70, 140]);
+        }
+      } catch (e) {}
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+          setTimeout(() => { try { ctx.close(); } catch (e) {} }, 400);
+        }
+      } catch (e) {}
+
+      const bell = document.getElementById("notifBellBtn");
+      if (bell) {
+        bell.classList.remove("alert-pulse");
+        void bell.offsetWidth;
+        bell.classList.add("alert-pulse");
+        setTimeout(() => bell.classList.remove("alert-pulse"), 2400);
+      }
+
+      const banner = document.getElementById("liveNotifBanner");
+      const tagEl = document.getElementById("liveNotifTag");
+      const timeEl = document.getElementById("liveNotifTime");
+      const titleEl = document.getElementById("liveNotifTitle");
+      const msgEl = document.getElementById("liveNotifMsg");
+      if (banner && notifItem) {
+        if (tagEl) tagEl.innerText = `🔔 ${notifItem.tagLabel || "নতুন নোটিফিকেশন"}`;
+        if (timeEl) timeEl.innerText = notifItem.time || "এখনই";
+        if (titleEl) titleEl.innerText = notifItem.title || "নতুন আপডেট";
+        if (msgEl) msgEl.innerText = notifItem.message || "";
+        banner.classList.add("show");
+        clearTimeout(__cfcBannerTimer);
+        __cfcBannerTimer = setTimeout(() => {
+          banner.classList.remove("show");
+        }, 5500);
+      }
+    }
+
+    function handleLiveBannerClick(ev) {
+      if (ev) ev.stopPropagation();
+      const banner = document.getElementById("liveNotifBanner");
+      if (banner) banner.classList.remove("show");
+      const panel = document.getElementById("notifPanelBox");
+      if (panel) {
+        panel.classList.add("open");
+        renderAppNotifications();
+      }
+    }
+
+    function getNotifClearedAt() {
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem(NOTIF_CLEARED_AT_KEY) : null;
+        return raw ? parseInt(raw, 10) || 0 : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function setNotifClearedAt(ts) {
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(NOTIF_CLEARED_AT_KEY, String(ts || Date.now()));
+        }
+      } catch (e) {}
+    }
+
+    function mergeNotificationLists(listA, listB) {
+      const map = new Map();
+      const clearedAt = getNotifClearedAt();
+      const combined = [].concat(Array.isArray(listA) ? listA : [], Array.isArray(listB) ? listB : []);
+      combined.forEach((n, idx) => {
+        if (!n || typeof n !== "object") return;
+        const ts = typeof n.createdAt === "number" ? n.createdAt : 0;
+        if (clearedAt > 0 && ts > 0 && ts <= clearedAt) return;
+        const key = n.id
+          ? String(n.id)
+          : `${n.tagLabel || ""}|${n.title || ""}|${n.message || ""}|${n.time || ""}|${idx}`;
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, Object.assign({}, n, { id: n.id || key, createdAt: ts || (Date.now() - idx) }));
+        } else {
+          const mergedIsRead = Boolean(existing.isRead && n.isRead);
+          map.set(
+            key,
+            Object.assign({}, existing, n, {
+              id: existing.id || n.id || key,
+              createdAt: Math.max(existing.createdAt || 0, ts || 0),
+              isRead: mergedIsRead
+            })
+          );
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function readAppNotifications() {
+      const fromDb = (typeof normalizeFirebaseArray === "function" && db && db.notifications)
+        ? normalizeFirebaseArray(db.notifications)
+        : (Array.isArray(db && db.notifications) ? db.notifications : []);
+      let fromStorage = [];
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem(NOTIF_STORAGE_KEY) : null;
+        const arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr)) fromStorage = arr;
+      } catch (e) {}
+      const merged = mergeNotificationLists(fromDb, fromStorage);
+      if (db) db.notifications = merged;
+      return merged;
+    }
+
+    function writeAppNotifications(list, syncCloud) {
+      const cleanList = Array.isArray(list) ? list : [];
+      if (db) db.notifications = cleanList;
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(cleanList));
+        }
+      } catch (e) {}
+      if (typeof saveDB === "function") saveDB();
+      if (syncCloud && typeof writeSharedStateToCloud === "function") {
+        writeSharedStateToCloud("notifications_update");
+      }
+    }
+
+    function pushAppNotification(tagLabel, title, message, targetRole) {
+      requestWebNotificationPermissionIfNeeded();
+      const nowTs = Date.now();
+      const newItem = {
+        id: "n_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
+        createdAt: nowTs,
+        tagLabel: tagLabel || "নোটিফিকেশন",
+        title: title || "নতুন আপডেট",
+        message: message || "",
+        targetRole: targetRole || "all",
+        time: new Date(nowTs).toLocaleString("bn-BD", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+        isRead: false
+      };
+      __cfcSeenNotifIds.add(String(newItem.id));
+      const current = readAppNotifications();
+      current.unshift(newItem);
+      const merged = mergeNotificationLists([newItem], current);
+      writeAppNotifications(merged, true);
+      renderAppNotifications();
+      triggerAlertFeedback(newItem);
+    }
+
+    function getFilteredNotifsForSession() {
+      const list = readAppNotifications();
+      if (isAdmin) return list;
+      return list.filter((n) => !n.targetRole || n.targetRole === "all" || n.targetRole === "member");
+    }
+
+    function renderAppNotifications() {
+      const badge = document.getElementById("notifBellBadge");
+      const listEl = document.getElementById("notifPanelList");
+      if (!badge || !listEl) return;
+      const visible = getFilteredNotifsForSession();
+      const unread = visible.filter((n) => !n.isRead).length;
+      if (unread > 0) {
+        badge.innerText = unread > 99 ? "99+" : String(unread);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+      if (!visible.length) {
+        listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;">কোনো নতুন নোটিফিকেশন নেই</div>`;
+        return;
+      }
+      listEl.innerHTML = visible
+        .map(
+          (n) => `
+          <div class="notif-row-card ${n.isRead ? "" : "unread"}" onclick="markSingleNotifRead('${n.id}')">
+            <div class="notif-row-top">
+              <span class="notif-type-pill">${n.tagLabel}</span>
+              <span class="notif-row-time">${n.time || ""}</span>
+            </div>
+            <div class="notif-row-title">${n.title}</div>
+            ${n.message ? `<div class="notif-row-msg">${n.message}</div>` : ""}
+          </div>`
+        )
+        .join("");
+    }
+
+    function toggleNotifPanel(ev) {
+      if (ev) ev.stopPropagation();
+      requestWebNotificationPermissionIfNeeded();
+      const banner = document.getElementById("liveNotifBanner");
+      if (banner) banner.classList.remove("show");
+      const panel = document.getElementById("notifPanelBox");
+      if (panel) {
+        panel.classList.toggle("open");
+        renderAppNotifications();
+      }
+    }
+
+    function markSingleNotifRead(id) {
+      const list = readAppNotifications().map((n) => (n.id === id ? Object.assign({}, n, { isRead: true }) : n));
+      writeAppNotifications(list, true);
+      renderAppNotifications();
+    }
+
+    function markAllNotifsRead() {
+      const list = readAppNotifications().map((n) => Object.assign({}, n, { isRead: true }));
+      writeAppNotifications(list, true);
+      renderAppNotifications();
+    }
+
+    function clearAllNotifs() {
+      setNotifClearedAt(Date.now());
+      writeAppNotifications([], true);
+      renderAppNotifications();
+      showToast("সব নোটিফিকেশন মুছে ফেলা হয়েছে");
+    }
+
+    document.addEventListener("click", function () {
+      const panel = document.getElementById("notifPanelBox");
+      if (panel && panel.classList.contains("open")) {
+        panel.classList.remove("open");
+      }
     });
 
-    const countBn = `${users.length === 1 ? "১" : users.length} জন`;
-    document.getElementById("totalUsers").textContent = countBn;
-    document.getElementById("activeUsers").textContent = countBn;
-    document.getElementById("pinLogins").textContent = countBn;
-  }
+    const DB_KEY = "cfc_full_sheets_db_v1";
 
-  function syncUsers() {
-    const users = loadAndDeduplicateRecords();
-    if (users.length > 0) {
-      users[0].lastSeen = formatNowBn();
-      localStorage.setItem("cfc_user_sessions", JSON.stringify(users));
+    let isAdmin = false;
+    let isMembersSectionUnlocked = false;
+    let currentSessionRole = null;
+
+    function applySessionPermissions() {
+      const btn = document.getElementById("adminToggleBtn");
+      if (isAdmin) {
+        document.body.classList.remove("member-readonly");
+      } else {
+        document.body.classList.add("member-readonly");
+      }
+      if (btn) btn.innerText = "🔄 সিংক";
     }
-    renderList();
-  }
 
-  renderList();
-</script>
+    function showBkashLockScreen(messageText) {
+      const lockEl = document.getElementById("bkashLockScreen");
+      const inp = document.getElementById("bkashLockPassInput");
+      const err = document.getElementById("bkashLockErrorMsg");
+      if (err) err.innerText = messageText || "";
+      if (inp) inp.value = "";
+      if (lockEl) lockEl.classList.remove("hidden");
+      setTimeout(() => { if (inp) inp.focus(); }, 80);
+    }
+
+    function hideBkashLockScreen() {
+      requestWebNotificationPermissionIfNeeded();
+      const lockEl = document.getElementById("bkashLockScreen");
+      if (lockEl) lockEl.classList.add("hidden");
+      const err = document.getElementById("bkashLockErrorMsg");
+      if (err) err.innerText = "";
+    }
+
+    function handleHeaderSessionAction() {
+      triggerSyncAction(null, null);
+    }
+
+    function selectLockRoleHint(mode) {
+      const autoBtn = document.getElementById("pillRoleAuto");
+      const admBtn = document.getElementById("pillRoleAdmin");
+      const hint = document.getElementById("bkashLockHint");
+      const inp = document.getElementById("bkashLockPassInput");
+      if (mode === "admin") {
+        if (autoBtn) autoBtn.classList.remove("active");
+        if (admBtn) admBtn.classList.add("active");
+        if (hint) hint.innerText = "অ্যাডমিন পাসওয়ার্ড দিলে সব জায়গায় এডিট ও নতুন এন্ট্রি করতে পারবেন";
+        if (inp) inp.placeholder = "অ্যাডমিন পাসওয়ার্ড লিখুন";
+      } else {
+        if (admBtn) admBtn.classList.remove("active");
+        if (autoBtn) autoBtn.classList.add("active");
+        if (hint) hint.innerText = "অ্যাডমিন পাসওয়ার্ড অথবা সদস্য পাসওয়ার্ড দিয়ে লগইন করুন";
+        if (inp) inp.placeholder = "পাসওয়ার্ড / পিন লিখুন";
+      }
+    }
+
+    function focusAdminPasswordInput() {
+      selectLockRoleHint("admin");
+      const inp = document.getElementById("bkashLockPassInput");
+      if (inp) inp.focus();
+    }
+
+    function parseSerialNumber(val) {
+      if (val === undefined || val === null) return null;
+      const eng = String(val)
+        .replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)])
+        .trim();
+      const match = eng.match(/\d+/);
+      if (!match) return null;
+      const n = parseInt(match[0], 10);
+      return isNaN(n) ? null : n;
+    }
+
+    function sortMembersBySerialOrder() {
+      if (!Array.isArray(db.members)) return;
+      db.members.forEach((m, i) => {
+        if (m && typeof m.__serialOrder !== "number") {
+          const parsed = parseSerialNumber(m.member_id);
+          m.__serialOrder = parsed !== null ? parsed : (i + 1) * 100000;
+        }
+      });
+      db.members.sort((a, b) => {
+        const sa = typeof a.__serialOrder === "number" ? a.__serialOrder : 999999;
+        const sb = typeof b.__serialOrder === "number" ? b.__serialOrder : 999999;
+        if (sa !== sb) return sa - sb;
+        return 0;
+      });
+    }
+
+    function normalizeDigits(str) {
+      return String(str || "")
+        .replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)])
+        .trim();
+    }
+
+    function handleBkashLockLogin(e) {
+      e.preventDefault();
+      const inp = document.getElementById("bkashLockPassInput");
+      const err = document.getElementById("bkashLockErrorMsg");
+      const entered = inp ? inp.value.trim() : "";
+      if (!entered) {
+        if (err) err.innerText = "পাসওয়ার্ড লিখুন";
+        return;
+      }
+
+      const normEntered = normalizeDigits(entered);
+      const normAdmin = normalizeDigits(ADMIN_PASS);
+
+      if (entered === ADMIN_PASS || (normEntered && normAdmin && normEntered === normAdmin)) {
+        isAdmin = true;
+        isMembersSectionUnlocked = true;
+        isMemberSessionUnlocked = true;
+        currentSessionRole = "admin";
+        __cfcCurrentUserRole = "admin";
+        __cfcCurrentUserLabel = "অ্যাডমিন";
+        __cfcCurrentMemberId = "";
+        applySessionPermissions();
+        hideBkashLockScreen();
+        recordUserActivity("pin_login", "অ্যাডমিন", "admin", "", true);
+        renderAll();
+        showToast("অ্যাডমিন হিসেবে লগইন সফল হয়েছে (সব জায়গায় এডিট সক্রিয়)");
+        return;
+      }
+
+      const matchedMemberObj = (db.members || []).find((m) => {
+        if (!m) return false;
+        const pRaw = String(m.member_password || "").trim();
+        if (!pRaw) return false;
+        const pNorm = normalizeDigits(pRaw);
+        return entered === pRaw || (normEntered && pNorm && normEntered === pNorm);
+      });
+
+      const memberAccessMatch =
+        typeof MEMBER_ACCESS_PASS === "string" &&
+        MEMBER_ACCESS_PASS.trim() &&
+        (entered === MEMBER_ACCESS_PASS.trim() ||
+          (normEntered && normalizeDigits(MEMBER_ACCESS_PASS.trim()) === normEntered));
+
+      if (matchedMemberObj || memberAccessMatch) {
+        isAdmin = false;
+        isMembersSectionUnlocked = true;
+        isMemberSessionUnlocked = true;
+        currentSessionRole = "member";
+        __cfcCurrentUserRole = "member";
+        __cfcCurrentUserLabel = matchedMemberObj && matchedMemberObj.name ? matchedMemberObj.name : "সদস্য";
+        __cfcCurrentMemberId = matchedMemberObj && matchedMemberObj.member_id ? matchedMemberObj.member_id : "";
+        applySessionPermissions();
+        hideBkashLockScreen();
+        recordUserActivity("pin_login", __cfcCurrentUserLabel, "member", __cfcCurrentMemberId, true);
+        renderAll();
+        showToast("সদস্য হিসেবে লগইন সফল হয়েছে");
+        return;
+      }
+
+      if (err) err.innerText = "ভুল পাসওয়ার্ড! সঠিক অ্যাডমিন বা সদস্য পাসওয়ার্ড দিন।";
+      showToast("ভুল পাসওয়ার্ড!");
+    }
+
+    const SHEET_NAME_MAP = {
+      members: "সদস্য তালিকা",
+      loans: "লোন তালিকা",
+      committee: "কমিটি তালিকা",
+      bank: "ব্যাংক হিসাব",
+      expenses: "খরচের বিবরণ",
+      loanApps: "লোন আবেদন ফরম",
+      admissionApps: "ভর্তি আবেদন ফরম"
+    };
+
+    const SHEET_SCHEMAS = {
+      members: {
+        title: "সদস্য তালিকা",
+        fields: [
+          { key: "member_id", label: "সদস্য আইডি", type: "text" },
+          { key: "admission_date", label: "ভর্তি তারিখ", type: "text" },
+          { key: "name", label: "সদস্য নাম", type: "text" },
+          { key: "admission_fee", label: "ভর্তি ফিঃ", type: "text" },
+          { key: "anniversary_fee", label: "অনুষ্ঠান ফিঃ", type: "text" },
+          { key: "photo", label: "ছবি", type: "photo" },
+          { key: "email", label: "ইমেইল", type: "text" },
+          { key: "phone", label: "মোবাইল নাম্বার", type: "text" },
+          { key: "nid_passport", label: "এন আইডি/ পাসপোর্ট নাম্বার", type: "text" },
+          { key: "address", label: "ঠিকানা", type: "text" },
+          { key: "deposit_date", label: "জমার তারিখ", type: "text" },
+          { key: "monthly_deposit", label: "মাসিক জমা", type: "text" },
+          { key: "deposit_amount", label: "জমার পরিমাণ", type: "text" },
+          { key: "month_count", label: "মাসের সংখ্যা", type: "text" },
+          { key: "special_collection", label: "স্পেশাল কালেকশন", type: "text" },
+          { key: "total_deposit", label: "মোট জমা", type: "text" },
+          { key: "advance_deposit", label: "অগ্রিম জমা", type: "text" },
+          { key: "due_amount", label: "বাকি", type: "text" },
+          { key: "fine", label: "জরিমানা", type: "text" },
+          { key: "profession", label: "পেশা", type: "text" },
+          { key: "member_password", label: "সদস্য পাসওয়ার্ড", type: "text" }
+        ]
+      },
+      loans: {
+        title: "লোন তালিকা",
+        fields: [
+          { key: "loan_given_date", label: "লোন প্রদানের তারিখ", type: "text" },
+          { key: "loan_repay_date", label: "লোন পরিশোধের তারিখ", type: "text" },
+          { key: "loan_id", label: "লোন আইডি", type: "text" },
+          { key: "loan_amount", label: "লোন টাকা", type: "text" },
+          { key: "profit_15", label: "মুনাফা ১৫%", type: "text" },
+          { key: "principal_profit", label: "আসল&মুনাফা", type: "text" },
+          { key: "monthly_installment", label: "মাসিক কিস্তির পরিমাণ", type: "text" },
+          { key: "paid", label: "পরিশোধ", type: "text" },
+          { key: "due", label: "বাকি", type: "text" },
+          { key: "processing_fee", label: "লোন প্রসেসিং ফিঃ", type: "text" },
+          { key: "expense", label: "খরচ", type: "text" },
+          { key: "remaining_amount", label: "অবশিষ্ট টাকা", type: "text" },
+          { key: "borrower_name", label: "লোন গ্রহিতার নাম", type: "text" },
+          { key: "father_name", label: "পিতার নাম", type: "text" },
+          { key: "mother_name", label: "মাতার নাম", type: "text" },
+          { key: "phone", label: "মোবাইল নাম্বার", type: "text" },
+          { key: "nid", label: "এন আইডি নাম্বার", type: "text" },
+          { key: "address", label: "ঠিকানা", type: "text" },
+          { key: "guarantor_name", label: "জামিন দারের নাম", type: "text" },
+          { key: "relation", label: "সম্পর্ক", type: "text" },
+          { key: "recommender", label: "সুপারিশকারী সদস্যের নাম ও আইডি", type: "text" },
+          { key: "photo", label: "লোন গ্রহিতার ছবি", type: "photo" }
+        ]
+      },
+      committee: {
+        title: "কমিটি তালিকা",
+        fields: [
+          { key: "name", label: "নাম", type: "text" },
+          { key: "designation", label: "পদবি", type: "text" },
+          { key: "photo", label: "ছবি", type: "photo" }
+        ]
+      },
+      bank: {
+        title: "ব্যাংক হিসাব",
+        fields: [
+          { key: "date", label: "তারিখ", type: "text" },
+          { key: "bank_deposit", label: "ব্যাংক জমা", type: "text" },
+          { key: "bank_withdraw", label: "ব্যাংক উত্তোলন", type: "text" },
+          { key: "service_charge", label: "ব্যাংক সার্ভিস সার্চ", type: "text" },
+          { key: "service_charge_note", label: "ব্যাংকে সার্ভিস সার্চ কাটার বিবরণ", type: "text" },
+          { key: "invest", label: "ইনভেস্ট", type: "text" },
+          { key: "profit", label: "প্রফিট", type: "text" },
+          { key: "fine", label: "জরিমানা", type: "text" },
+          { key: "emergency_fund", label: "জরুরি তহবিল", type: "text" },
+          { key: "bank_total", label: "ব্যাংকে মোট টাকা জমা আছে", type: "text" },
+          { key: "entry_by", label: "এন্ট্রি কারীর নাম", type: "text" }
+        ]
+      },
+      expenses: {
+        title: "খরচের বিবরণ",
+        fields: [
+          { key: "date", label: "তারিখ", type: "text" },
+          { key: "org_expense", label: "সংগঠনের খরচ", type: "text" },
+          { key: "expense_note", label: "খরচের বিবরণ", type: "text" },
+          { key: "anniversary_expense", label: "বর্ষপূর্তি অনুষ্ঠান খরচ", type: "text" },
+          { key: "entry_by", label: "এন্ট্রি কারীর নাম", type: "text" }
+        ]
+      },
+      loanApps: {
+        title: "লোন আবেদন ফরম",
+        fields: [
+          { key: "app_id", label: "আবেদন আইডি (ইউনিক আইডি হবে)", type: "text" },
+          { key: "app_date", label: "আবেদনের তারিখ", type: "text" },
+          { key: "applicant_name", label: "আবেদনকারীর পূর্ণ নাম", type: "text" },
+          { key: "father_name", label: "পিতার নাম", type: "text" },
+          { key: "mother_name", label: "মাতার নাম", type: "text" },
+          { key: "phone", label: "মোবাইল নাম্বার", type: "text" },
+          { key: "nid", label: "এনআইডি নাম্বার", type: "text" },
+          { key: "dob", label: "জন্ম তারিখ", type: "text" },
+          { key: "profession", label: "পেশা", type: "text" },
+          { key: "address", label: "ঠিকানা", type: "text" },
+          { key: "loan_bdt", label: "লোনের পরিমাণ (BDT)", type: "text" },
+          { key: "loan_words", label: "লোনের পরিমাণ কথায়", type: "text" },
+          { key: "workplace", label: "প্রতিষ্ঠান/কর্মস্থলের নাম", type: "text" },
+          { key: "reason", label: "লোন নেওয়ার কারণ বিস্তারিত বর্ণনা করুন", type: "textarea" },
+          { key: "applicant_photo", label: "আবেদন কারীর ছবি", type: "photo" },
+          { key: "applicant_sign", label: "আবেদন কারীর স্বাক্ষর", type: "photo" },
+          { key: "guarantor_name", label: "জামিনদারের নাম", type: "text" },
+          { key: "guarantor_nid", label: "জামিনদারের এনআইডি নাম্বার", type: "text" },
+          { key: "guarantor_dob", label: "জামিনদারের জন্ম তারিখ", type: "text" },
+          { key: "relation", label: "সম্পর্ক", type: "text" },
+          { key: "guarantor_phone", label: "জামিনদারের মোবাইল নাম্বার", type: "text" },
+          { key: "witness1_name", label: "১নং সাক্ষীর নাম", type: "text" },
+          { key: "witness1_nid", label: "১নং সাক্ষীর এনআইডি নাম্বার", type: "text" },
+          { key: "witness1_phone", label: "১নং সাক্ষীর মোবাইল নাম্বার", type: "text" },
+          { key: "witness2_name", label: "২নং সাক্ষীর নাম", type: "text" },
+          { key: "witness2_nid", label: "২নং সাক্ষীর এনআইডি নাম্বার", type: "text" },
+          { key: "witness2_phone", label: "২নং সাক্ষীর মোবাইল নাম্বার", type: "text" },
+          { key: "status", label: "স্ট্যাটাস", type: "text" },
+          { key: "recommender_name", label: "সুপারিশকারীর নাম", type: "text" },
+          { key: "recommender_id", label: "সুপারিশকারীর আইডি", type: "text" }
+        ]
+      },
+      admissionApps: {
+        title: "ভর্তি আবেদন ফরম",
+        fields: [
+          { key: "app_id", label: "আইডি (ইউনিক আইডি হবে)", type: "text" },
+          { key: "app_date", label: "আবেদনের তারিখ", type: "text" },
+          { key: "applicant_name", label: "আবেদন কারীর নাম", type: "text" },
+          { key: "guardian_type", label: "অভিভাবকের ধরণ (ড্রপ ডাউন হবে)", type: "select", options: ["পিতা", "স্বামী", "অন্যান্য"] },
+          { key: "father_husband_name", label: "পিতা/স্বামীর নাম", type: "text" },
+          { key: "mother_name", label: "মাতার নাম", type: "text" },
+          { key: "profession", label: "পেশা", type: "text" },
+          { key: "dob", label: "জন্মতারিখ", type: "text" },
+          { key: "education", label: "শিক্ষাগত যোগ্যতা", type: "text" },
+          { key: "phone", label: "মোবাইল নাম্বার", type: "text" },
+          { key: "email", label: "ইমেইল (যদি থাকে)", type: "text" },
+          { key: "present_address", label: "বর্তমান ঠিকানা", type: "text" },
+          { key: "permanent_address", label: "স্থায়ী ঠিকানা", type: "text" },
+          { key: "payment_type", label: "প্রাথমিক জমার ধরণ, (ড্রপ ডাউন হবে এককালীন পরিশোধ অথবা কিস্তিতে পরিশোধ )", type: "select", options: ["এককালীন পরিশোধ", "কিস্তিতে পরিশোধ"] },
+          { key: "first_installment", label: "প্রথম কিস্তির পরিমাণ", type: "text" },
+          { key: "applicant_photo", label: "আবেদন কারীর ছবি", type: "photo" },
+          { key: "applicant_sign", label: "আবেদন কারীর স্বাক্ষর", type: "photo" },
+          { key: "nominee_name", label: "নমিনির নাম", type: "text" },
+          { key: "nominee_relation", label: "নমিনির সাথে সম্পর্ক", type: "text" },
+          { key: "status", label: "স্ট্যাটাস", type: "text" },
+          { key: "percentage", label: "শতাংশ (ড্রপ ডাউন হবে ১০০ এবং ৫০%)", type: "select", options: ["১০০%", "৫০%"] }
+        ]
+      }
+    };
+
+    let db = {
+      members: [],
+      loans: [],
+      committee: [],
+      bank: [],
+      loanApps: [],
+      expenses: [],
+      admissionApps: [],
+      loanLogs: [],
+      admissionLogs: [],
+      notifications: [],
+      activity: []
+    };
+
+    const ACTIVITY_DEVICE_KEY = "cfc_device_tracker_id_v1";
+    let __cfcCurrentUserLabel = "অতিথি / অজানা";
+    let __cfcCurrentUserRole = "guest";
+    let __cfcCurrentMemberId = "";
+    let __cfcLastActivityPushAt = 0;
+
+    function getMemberLastLoginMap() {
+      const map = new Map();
+      const actList = Array.isArray(db.activity) ? db.activity : [];
+      actList.forEach((a) => {
+        if (!a) return;
+        const normId = normalizeDigits(String(a.memberId || "")).toLowerCase();
+        const normName = String(a.userLabel || "").trim().toLowerCase();
+        const ts = typeof a.lastSeenAt === "number" ? a.lastSeenAt : 0;
+        const label = a.lastSeenStr || (ts ? formatBanglaDateTime(ts) : "");
+        if (!label) return;
+        if (normId) {
+          const prev = map.get("id:" + normId);
+          if (!prev || ts >= (prev.ts || 0)) map.set("id:" + normId, { ts, label });
+        }
+        if (normName && normName !== "অতিথি / অজানা" && normName !== "ব্যবহারকারী" && normName !== "অ্যাডমিন") {
+          const prev = map.get("name:" + normName);
+          if (!prev || ts >= (prev.ts || 0)) map.set("name:" + normName, { ts, label });
+        }
+      });
+      return map;
+    }
+
+    function getMemberLastLoginText(memberItem) {
+      if (!memberItem) return "এখনো লগইন করেনি";
+      const loginMap = getMemberLastLoginMap();
+      const normId = normalizeDigits(String(memberItem.member_id || "")).toLowerCase();
+      const normName = String(memberItem.name || "").trim().toLowerCase();
+      const byId = normId ? loginMap.get("id:" + normId) : null;
+      const byName = normName ? loginMap.get("name:" + normName) : null;
+      const picked = byId || byName;
+      return picked && picked.label ? picked.label : "এখনো লগইন করেনি";
+    }
+
+    function detectIsAppInstalled() {
+      try {
+        if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+        if (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) return true;
+        if (window.matchMedia && window.matchMedia("(display-mode: minimal-ui)").matches) return true;
+        if (window.navigator && window.navigator.standalone === true) return true;
+        if (document.referrer && document.referrer.indexOf("android-app://") === 0) return true;
+      } catch (e) {}
+      return false;
+    }
+
+    function recordInstallOrOpenOnce() {
+      try {
+        if (!Array.isArray(db.activity)) db.activity = [];
+        const deviceId = getOrCreateDeviceId();
+        const nowTs = Date.now();
+        const timeStr = formatBanglaDateTime(nowTs);
+        const installedFlag = detectIsAppInstalled();
+        const ua = (navigator && navigator.userAgent) ? navigator.userAgent : "";
+        let platformLabel = "মোবাইল / ব্রাউজার";
+        if (/android/i.test(ua)) platformLabel = "Android";
+        else if (/iphone|ipad|ipod/i.test(ua)) platformLabel = "iPhone/iPad";
+        else if (/windows/i.test(ua)) platformLabel = "Windows";
+        else if (/mac/i.test(ua)) platformLabel = "Mac";
+
+        const uKey = `device:${deviceId}`;
+        db.activity = dedupeActivityRecords(db.activity);
+        const idx = db.activity.findIndex((a) => a && (a.userKey === uKey || a.deviceId === deviceId));
+        const prev = idx !== -1 ? db.activity[idx] : null;
+        const alreadyLoggedIn = Boolean(prev && (prev.role === "admin" || prev.role === "member" || (prev.memberId && String(prev.memberId).trim())));
+
+        if (alreadyLoggedIn && __cfcCurrentUserRole === "guest") {
+          return;
+        }
+
+        const entry = Object.assign({}, prev || {}, {
+          id: uKey,
+          userKey: uKey,
+          deviceId: deviceId,
+          userLabel: alreadyLoggedIn && prev.userLabel ? prev.userLabel : (installedFlag ? "অ্যাপ ইন্সটল করেছে (লগইন হয়নি)" : "অ্যাপ ওপেন করেছে (লগইন হয়নি)"),
+          role: alreadyLoggedIn && prev.role ? prev.role : "guest",
+          memberId: alreadyLoggedIn && prev.memberId ? prev.memberId : "",
+          isInstalled: Boolean((prev && prev.isInstalled) || installedFlag),
+          platformLabel: (prev && prev.platformLabel) || platformLabel,
+          installedAtStr: (prev && prev.installedAtStr) || (installedFlag ? timeStr : ""),
+          firstOpenedAtStr: (prev && prev.firstOpenedAtStr) || timeStr,
+          lastSeenAt: nowTs,
+          lastSeenStr: timeStr
+        });
+
+        if (idx !== -1) db.activity[idx] = entry;
+        else db.activity.unshift(entry);
+
+        db.activity = dedupeActivityRecords(db.activity);
+        saveDB();
+        renderActivityTracker();
+        if (typeof writeSharedStateToCloud === "function") {
+          writeSharedStateToCloud("install_or_open_heartbeat");
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener("appinstalled", function () {
+      try {
+        const deviceId = getOrCreateDeviceId();
+        const nowTs = Date.now();
+        const timeStr = formatBanglaDateTime(nowTs);
+        const uKey = `device:${deviceId}`;
+        db.activity = dedupeActivityRecords(db.activity);
+        const idx = db.activity.findIndex((a) => a && (a.userKey === uKey || a.deviceId === deviceId));
+        const prev = idx !== -1 ? db.activity[idx] : {};
+        const entry = Object.assign({}, prev, {
+          id: uKey,
+          userKey: uKey,
+          deviceId: deviceId,
+          isInstalled: true,
+          installedAtStr: prev.installedAtStr || timeStr,
+          userLabel: (prev.role === "admin" || prev.role === "member") ? prev.userLabel : "অ্যাপ ইন্সটল করেছে (লগইন হয়নি)",
+          lastSeenAt: nowTs,
+          lastSeenStr: timeStr
+        });
+        if (idx !== -1) db.activity[idx] = entry;
+        else db.activity.unshift(entry);
+        db.activity = dedupeActivityRecords(db.activity);
+        saveDB();
+        renderActivityTracker();
+        if (typeof writeSharedStateToCloud === "function") {
+          writeSharedStateToCloud("app_installed_event");
+        }
+      } catch (e) {}
+    });
+
+    function getOrCreateDeviceId() {
+      try {
+        if (window.localStorage) {
+          let existing = window.localStorage.getItem(ACTIVITY_DEVICE_KEY);
+          if (!existing) {
+            existing = "dev_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+            window.localStorage.setItem(ACTIVITY_DEVICE_KEY, existing);
+          }
+          return existing;
+        }
+      } catch (e) {}
+      return "dev_session_" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function formatBanglaDateTime(ts) {
+      const d = new Date(ts || Date.now());
+      return d.toLocaleString("bn-BD", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function getUniqueUserKey(userLabel, roleVal, memberIdVal, deviceId) {
+      const cleanId = normalizeDigits(String(memberIdVal || "")).toLowerCase();
+      const cleanLabel = String(userLabel || "").trim().toLowerCase();
+      const cleanRole = String(roleVal || "guest").trim().toLowerCase();
+      if (cleanId) {
+        return `member_id:${cleanId}`;
+      }
+      if (cleanRole === "admin" || cleanLabel === "অ্যাডমিন") {
+        return "role:admin";
+      }
+      if (cleanLabel && cleanLabel !== "অতিথি / অজানা" && cleanLabel !== "ব্যবহারকারী") {
+        return `user_name:${cleanLabel}`;
+      }
+      return `device:${deviceId || getOrCreateDeviceId()}`;
+    }
+
+    function dedupeActivityRecords(rawList) {
+      const list = Array.isArray(rawList) ? rawList.filter(Boolean) : [];
+      const map = new Map();
+      list.forEach((a) => {
+        if (!a || typeof a !== "object") return;
+        const devId = a.deviceId || a.id || getOrCreateDeviceId();
+        const roleVal = a.role || "guest";
+        const labelVal = a.userLabel || "ব্যবহারকারী";
+        const memberIdVal = a.memberId || "";
+        const uKey = getUniqueUserKey(labelVal, roleVal, memberIdVal, devId);
+        const existing = map.get(uKey);
+        const seenAt = typeof a.lastSeenAt === "number" ? a.lastSeenAt : 0;
+        if (!existing) {
+          map.set(uKey, Object.assign({}, a, {
+            id: uKey,
+            userKey: uKey,
+            userLabel: labelVal,
+            role: roleVal,
+            memberId: memberIdVal,
+            lastSeenAt: seenAt,
+            lastSeenStr: a.lastSeenStr || (seenAt ? formatBanglaDateTime(seenAt) : "-")
+          }));
+        } else {
+          const prevSeenAt = typeof existing.lastSeenAt === "number" ? existing.lastSeenAt : 0;
+          const newer = seenAt >= prevSeenAt ? a : existing;
+          const maxSeenAt = Math.max(prevSeenAt, seenAt);
+          map.set(uKey, Object.assign({}, existing, newer, {
+            id: uKey,
+            userKey: uKey,
+            userLabel: newer.userLabel || existing.userLabel || labelVal,
+            role: newer.role || existing.role || roleVal,
+            memberId: newer.memberId || existing.memberId || memberIdVal,
+            lastSeenAt: maxSeenAt,
+            lastSeenStr: maxSeenAt === seenAt && a.lastSeenStr
+              ? a.lastSeenStr
+              : (existing.lastSeenStr || a.lastSeenStr || (maxSeenAt ? formatBanglaDateTime(maxSeenAt) : "-"))
+          }));
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
+    }
+
+    function recordUserActivity(eventType, customLabel, customRole, customMemberId, forceCloudSync) {
+      if (!Array.isArray(db.activity)) db.activity = [];
+      const deviceId = getOrCreateDeviceId();
+      const nowTs = Date.now();
+      const timeStr = formatBanglaDateTime(nowTs);
+      const roleVal = customRole || __cfcCurrentUserRole || "guest";
+      const userLabel = customLabel || __cfcCurrentUserLabel || "ব্যবহারকারী";
+      const memberIdVal = customMemberId !== undefined ? customMemberId : (__cfcCurrentMemberId || "");
+      const uKey = getUniqueUserKey(userLabel, roleVal, memberIdVal, deviceId);
+
+      db.activity = dedupeActivityRecords(db.activity);
+      const idx = db.activity.findIndex((a) => a && (a.userKey === uKey || getUniqueUserKey(a.userLabel, a.role, a.memberId, a.deviceId) === uKey));
+      const prev = idx !== -1 ? db.activity[idx] : null;
+
+      const entry = {
+        id: uKey,
+        userKey: uKey,
+        deviceId: deviceId,
+        userLabel: userLabel,
+        role: roleVal,
+        memberId: memberIdVal,
+        isInstalled: Boolean((prev && prev.isInstalled) || detectIsAppInstalled()),
+        platformLabel: (prev && prev.platformLabel) || ((/android/i.test(navigator.userAgent || "")) ? "Android" : "মোবাইল / ব্রাউজার"),
+        installedAtStr: (prev && prev.installedAtStr) || (detectIsAppInstalled() ? timeStr : ""),
+        firstOpenedAtStr: (prev && prev.firstOpenedAtStr) || timeStr,
+        lastSeenAt: nowTs,
+        lastSeenStr: timeStr
+      };
+
+      if (idx !== -1) {
+        db.activity[idx] = entry;
+      } else {
+        db.activity.unshift(entry);
+      }
+
+      db.activity = dedupeActivityRecords(db.activity);
+      saveDB();
+      renderActivityTracker();
+
+      const shouldSync = Boolean(forceCloudSync || eventType === "pin_login" || (nowTs - __cfcLastActivityPushAt >= 25000));
+      if (shouldSync && typeof writeSharedStateToCloud === "function") {
+        __cfcLastActivityPushAt = nowTs;
+        writeSharedStateToCloud("activity_" + (eventType || "heartbeat"));
+      }
+    }
+
+    let isTrackerSectionUnlocked = false;
+
+    function syncTrackerGateVisibility() {
+      const allowed = Boolean(isAdmin || isTrackerSectionUnlocked);
+      const gateCard = document.getElementById("trackerAdminGateCard");
+      const contentCard = document.getElementById("trackerContentCard");
+      const headActions = document.getElementById("trackerHeaderActions");
+      if (gateCard) gateCard.style.display = allowed ? "none" : "block";
+      if (contentCard) contentCard.style.display = allowed ? "block" : "none";
+      if (headActions) headActions.style.display = allowed ? "flex" : "none";
+    }
+
+    function openTrackerOnlyLoginModal() {
+      const inp = document.getElementById("trackerAdminPassInput");
+      const err = document.getElementById("trackerAdminErrorMsg");
+      if (inp) inp.value = "";
+      if (err) err.innerText = "";
+      const m = document.getElementById("trackerAdminModal");
+      if (m) m.classList.add("open");
+      setTimeout(() => { if (inp) inp.focus(); }, 60);
+    }
+
+    function closeTrackerAdminModal() {
+      const m = document.getElementById("trackerAdminModal");
+      if (m) m.classList.remove("open");
+      const err = document.getElementById("trackerAdminErrorMsg");
+      if (err) err.innerText = "";
+    }
+
+    function confirmTrackerAdminLogin() {
+      const inp = document.getElementById("trackerAdminPassInput");
+      const err = document.getElementById("trackerAdminErrorMsg");
+      const val = inp ? inp.value.trim() : "";
+      const normVal = normalizeDigits(val);
+      const normAdm = normalizeDigits(ADMIN_PASS);
+      const isValidAdmin = Boolean(val && (val === ADMIN_PASS || (normVal && normAdm && normVal === normAdm)));
+
+      if (!isValidAdmin) {
+        if (err) err.innerText = "শুধুমাত্র অ্যাডমিন পাসওয়ার্ড গ্রহণযোগ্য! এই পাসওয়ার্ড দিয়ে ট্র্যাকার খোলা যাবে না।";
+        showToast("শুধুমাত্র অ্যাডমিন পাসওয়ার্ড দিয়ে লগইন হবে");
+        return;
+      }
+
+      isTrackerSectionUnlocked = true;
+      closeTrackerAdminModal();
+      syncTrackerGateVisibility();
+      renderActivityTracker();
+      loadFromSheetDB(false);
+      showToast("ট্র্যাকার অ্যাডমিন লগইন সফল হয়েছে");
+    }
+
+    function lockTrackerSession() {
+      isTrackerSectionUnlocked = false;
+      syncTrackerGateVisibility();
+      showToast("ট্র্যাকার লক করা হয়েছে");
+    }
+
+    function requestTrackerAdminAccess() {
+      document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
+      const el = document.getElementById("view-activity");
+      if (el) el.classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      syncTrackerGateVisibility();
+      if (isAdmin || isTrackerSectionUnlocked) {
+        renderActivityTracker();
+        loadFromSheetDB(false);
+      } else {
+        openTrackerOnlyLoginModal();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderActivityTracker() {
+      syncTrackerGateVisibility();
+      if (!isAdmin && !isTrackerSectionUnlocked) {
+        return;
+      }
+      const listEl = document.getElementById("list-activity");
+      const totalUsersEl = document.getElementById("actTotalUsersCount");
+      const activeUsersEl = document.getElementById("actActiveUsersCount");
+      const totalPinEl = document.getElementById("actTotalPinLogins");
+
+      const list = dedupeActivityRecords(db.activity);
+      db.activity = list;
+      const nowTs = Date.now();
+      const activeCount = list.filter((u) => u && (nowTs - (u.lastSeenAt || 0)) <= 5 * 60 * 1000).length;
+
+      if (totalUsersEl) totalUsersEl.innerText = `${list.length} জন`;
+      if (activeUsersEl) activeUsersEl.innerText = `${activeCount} জন`;
+      if (totalPinEl) totalPinEl.innerText = `${list.length} জন`;
+
+      if (!listEl) return;
+      if (!list.length) {
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">এখনো কোনো ব্যবহারকারীর লাস্ট সিন রেকর্ড হয়নি।</p>`;
+        return;
+      }
+
+      listEl.innerHTML = list
+        .map((u) => {
+          const isOnline = (nowTs - (u.lastSeenAt || 0)) <= 5 * 60 * 1000;
+          const badgeHtml = isOnline
+            ? `<span class="status-badge status-paid">● সক্রিয়</span>`
+            : `<span class="status-badge status-neutral">অফলাইন</span>`;
+          const roleText = u.role === "admin" ? "অ্যাডমিন" : (u.role === "member" ? "সদস্য" : "লগইন হয়নি");
+          const installStatusText = u.isInstalled ? "✅ ইন্সটল করা আছে" : "🌐 ব্রাউজার / ইন্সটল হয়নি";
+          const idLine = u.memberId ? `আইডি: ${u.memberId} • ${roleText} • ${installStatusText}` : `${roleText} • ${installStatusText}`;
+          const deviceShort = u.deviceId ? `ডিভাইস: ${String(u.deviceId).slice(-8)}` : "";
+
+          return `
+          <div class="app-status-card">
+            <div class="app-status-top" style="cursor:default;">
+              <div class="app-status-left">
+                <div class="member-row-avatar">${(u.userLabel || "ব").slice(0, 2)}</div>
+                <div class="app-status-meta">
+                  <div class="app-status-id">${idLine}</div>
+                  <div class="app-status-name">👤 ${u.userLabel || "ব্যবহারকারী"}</div>
+                  <div class="app-status-sub">🕒 লাস্ট সিন: <strong>${u.lastSeenStr || "-"}</strong>${deviceShort ? ` • ${deviceShort}` : ""}</div>
+                </div>
+              </div>
+              <div class="app-status-right">
+                ${badgeHtml}
+              </div>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    async function refreshActivityTrackerNow() {
+      recordUserActivity("heartbeat", null, null, null, false);
+      if (typeof loadFromSheetDB === "function") {
+        await loadFromSheetDB(true);
+      }
+      renderActivityTracker();
+    }
+
+    let memoryFallbackDB = null;
+
+    function loadDB() {
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem(DB_KEY) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.keys(db).forEach((k) => {
+            if (Array.isArray(parsed[k])) db[k] = parsed[k];
+          });
+          return;
+        }
+      } catch (e) {}
+      if (memoryFallbackDB) {
+        Object.keys(db).forEach((k) => {
+          if (Array.isArray(memoryFallbackDB[k])) db[k] = memoryFallbackDB[k];
+        });
+      }
+    }
+
+    function saveDB() {
+      memoryFallbackDB = JSON.parse(JSON.stringify(db));
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(DB_KEY, JSON.stringify(db));
+        }
+      } catch (e) {}
+    }
+
+    const FIREBASE_DB_URL = "https://cfc-apps-8a15a-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    async function writeSharedStateToCloud(reasonLabel) {
+      const baseUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+      if (!baseUrl) return false;
+      try {
+        const res = await fetch(`${baseUrl}/cfc_db.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            reason: reasonLabel || "update",
+            db: db
+          })
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function syncRecordToSheetDB(sheetKey, record, actionType) {
+      const sheetTitle = SHEET_NAME_MAP[sheetKey] || sheetKey;
+      const ok = await writeSharedStateToCloud(`${sheetTitle}:${actionType || "add"}`);
+      if (ok) {
+        showToast(`${sheetTitle} Firebase-এ সেভ হয়েছে`);
+      } else {
+        showToast(`${sheetTitle} ফোনে সেভ হয়েছে (ইন্টারনেট চেক করুন)`);
+      }
+    }
+
+    async function deleteRecordFromSheetDB(sheetKey, record) {
+      await writeSharedStateToCloud(`${sheetKey}:delete`);
+    }
+
+    async function triggerSyncAction(sheetKey, idx) {
+      const list = (sheetKey && db[sheetKey]) ? db[sheetKey] : null;
+      const item = (list && typeof idx === "number") ? list[idx] : null;
+      showToast("সিংক করা হচ্ছে...");
+      if (sheetKey && item) {
+        await syncRecordToSheetDB(sheetKey, item, "sync");
+      } else {
+        await writeSharedStateToCloud("manual_sync");
+      }
+      await loadFromSheetDB(true);
+    }
+
+    function normalizeFirebaseArray(val) {
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (val && typeof val === "object") {
+        return Object.keys(val)
+          .sort((a, b) => {
+            const na = Number(a), nb = Number(b);
+            if (!isNaN(na) && !isNaN(nb)) return na - nb;
+            return String(a).localeCompare(String(b));
+          })
+          .map((k) => val[k])
+          .filter(Boolean);
+      }
+      return null;
+    }
+
+    async function loadFromSheetDB(showMsg) {
+      const baseUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+      if (!baseUrl) return;
+      try {
+        const res = await fetch(`${baseUrl}/cfc_db.json?t=${Date.now()}`);
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!json || typeof json !== "object") return;
+        const remoteDb = (json.db && typeof json.db === "object") ? json.db : json;
+        let changed = false;
+
+        Object.keys(db).forEach((k) => {
+          if (k === "notifications" || k === "activity") return;
+          const arr = normalizeFirebaseArray(remoteDb[k]);
+          if (arr !== null) {
+            db[k] = arr;
+            changed = true;
+          }
+        });
+
+        const remoteActivity = normalizeFirebaseArray(remoteDb.activity) || [];
+        if (remoteActivity.length > 0 || (Array.isArray(db.activity) && db.activity.length > 0)) {
+          db.activity = dedupeActivityRecords([].concat(remoteActivity, Array.isArray(db.activity) ? db.activity : []));
+          changed = true;
+        }
+
+        const remoteNotifs = normalizeFirebaseArray(remoteDb.notifications) || [];
+        const mergedNotifs = mergeNotificationLists(remoteNotifs, readAppNotifications());
+        db.notifications = mergedNotifs;
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(mergedNotifs));
+          }
+        } catch (e) {}
+
+        let brandNewRemoteNotif = null;
+        if (!__cfcInitializedNotifBaseline) {
+          mergedNotifs.forEach((n) => {
+            if (n && n.id) __cfcSeenNotifIds.add(String(n.id));
+          });
+          __cfcInitializedNotifBaseline = true;
+        } else {
+          const freshItems = mergedNotifs.filter((n) => n && n.id && !__cfcSeenNotifIds.has(String(n.id)));
+          if (freshItems.length > 0) {
+            brandNewRemoteNotif = freshItems[0];
+            freshItems.forEach((n) => __cfcSeenNotifIds.add(String(n.id)));
+          }
+        }
+
+        if (remoteNotifs.length > 0 || mergedNotifs.length > 0) {
+          changed = true;
+        }
+
+        if (changed) {
+          sortMembersBySerialOrder();
+          saveDB();
+          renderAll();
+          if (showMsg) {
+            showToast("Firebase থেকে সর্বশেষ ডাটা ও নোটিফিকেশন লোড হয়েছে");
+          } else if (brandNewRemoteNotif) {
+            triggerAlertFeedback(brandNewRemoteNotif);
+            showToast(`🔔 ${brandNewRemoteNotif.title || "নতুন নোটিফিকেশন এসেছে"}`);
+          }
+        }
+      } catch (err) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.innerText = msg;
+      box.classList.add("show");
+      clearTimeout(window.__cfcToastTimer);
+      window.__cfcToastTimer = setTimeout(() => box.classList.remove("show"), 3200);
+    }
+
+    const PROTECTED_VIEWS = ["members", "loans", "committee", "bank", "expenses", "loan-status", "admission-status", "dashboard", "loan-dashboard"];
+    let isMemberSessionUnlocked = false;
+    let pendingProtectedTargetView = null;
+    let pendingProtectedCallback = null;
+
+    function isProtectedViewUnlocked() {
+      return Boolean(isAdmin || isMembersSectionUnlocked || isMemberSessionUnlocked);
+    }
+
+    function requestProtectedViewAccess(viewName, labelText, afterUnlockFn) {
+      if (isProtectedViewUnlocked()) {
+        if (typeof afterUnlockFn === "function") {
+          afterUnlockFn();
+        } else {
+          switchView(viewName);
+        }
+        return;
+      }
+      pendingPassMode = "protected_view";
+      pendingProtectedTargetView = viewName || null;
+      pendingProtectedCallback = typeof afterUnlockFn === "function" ? afterUnlockFn : null;
+      pendingMemberProfileIdx = null;
+      const titleLabel = labelText || "এই সেকশন";
+      document.getElementById("memberPassModalTitle").innerText = `🔑 ${titleLabel} — পাসওয়ার্ড`;
+      document.getElementById("memberPassTargetLabel").innerText = `${titleLabel} দেখতে সদস্য পাসওয়ার্ড বা অ্যাডমিন পাসওয়ার্ড দিন।`;
+      document.getElementById("memberPassInput").value = "";
+      document.getElementById("memberPassModal").classList.add("open");
+    }
+
+    function switchView(view) {
+      if (PROTECTED_VIEWS.indexOf(view) !== -1 && !isProtectedViewUnlocked()) {
+        requestProtectedViewAccess(view, "এই সেকশন");
+        return;
+      }
+      document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
+      const el = document.getElementById("view-" + view);
+      if (el) el.classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      const nav = document.getElementById("nav-" + view);
+      if (nav) nav.classList.add("active");
+      renderAll();
+      loadFromSheetDB(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openAdminLoginModal() {
+      document.getElementById("adminPassInput").value = "";
+      document.getElementById("adminModal").classList.add("open");
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    function confirmAdminLogin() {
+      const val = document.getElementById("adminPassInput").value.trim();
+      const normVal = normalizeDigits(val);
+      const normAdm = normalizeDigits(ADMIN_PASS);
+      if (val === ADMIN_PASS || (normVal && normAdm && normVal === normAdm)) {
+        isAdmin = true;
+        isMembersSectionUnlocked = true;
+        isMemberSessionUnlocked = true;
+        applySessionPermissions();
+        closeAdminModal();
+        if (pendingStatusChange) {
+          const st = pendingStatusChange;
+          pendingStatusChange = null;
+          applyApplicationStatusNow(st.kind, st.idx, st.newStatus);
+        } else {
+          showToast("অ্যাডমিন লগইন সফল হয়েছে");
+        }
+      } else {
+        showToast("ভুল পাসওয়ার্ড! অনুগ্রহ করে সঠিক অ্যাডমিন পাসওয়ার্ড দিন");
+      }
+    }
+
+    function requireAdminAccess() {
+      if (isAdmin) return true;
+      showToast("আগে অ্যাডমিন পাসওয়ার্ড দিয়ে লগইন করুন");
+      openAdminLoginModal();
+      return false;
+    }
+
+    let pendingPassMode = null;
+    let pendingMemberProfileIdx = null;
+
+    function requestMembersSectionAccess() {
+      if (isAdmin || isMembersSectionUnlocked) {
+        switchView("members");
+        return;
+      }
+      pendingPassMode = "members_section";
+      pendingMemberProfileIdx = null;
+      document.getElementById("memberPassModalTitle").innerText = "🔑 সদস্য তালিকা পাসওয়ার্ড";
+      document.getElementById("memberPassTargetLabel").innerText = "সদস্য তালিকায় প্রবেশ করতে পাসওয়ার্ড লিখুন।";
+      document.getElementById("memberPassInput").value = "";
+      document.getElementById("memberPassModal").classList.add("open");
+    }
+
+    function openMemberProfileGate(idx) {
+      const m = db.members[idx];
+      if (!m) return;
+      if (isAdmin || isMembersSectionUnlocked) {
+        showMemberProfileModal(m);
+        return;
+      }
+      pendingPassMode = "member_profile";
+      pendingMemberProfileIdx = idx;
+      document.getElementById("memberPassModalTitle").innerText = "🔑 সদস্য প্রোফাইল পাসওয়ার্ড";
+      document.getElementById("memberPassTargetLabel").innerText =
+        `সদস্য আইডি: ${m.member_id || "-"} • নাম: ${m.name || "নাম নেই"}`;
+      document.getElementById("memberPassInput").value = "";
+      document.getElementById("memberPassModal").classList.add("open");
+    }
+
+    function closeMemberPassModal() {
+      document.getElementById("memberPassModal").classList.remove("open");
+      pendingPassMode = null;
+      pendingMemberProfileIdx = null;
+    }
+
+    function openPinChangeModal(ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      const oldInput = document.getElementById("pinChangeOldPin");
+      const newInput = document.getElementById("pinChangeNewPin");
+      const confirmInput = document.getElementById("pinChangeConfirmPin");
+      const errBox = document.getElementById("pinChangeErrorMsg");
+      if (oldInput) oldInput.value = "";
+      if (newInput) newInput.value = "";
+      if (confirmInput) confirmInput.value = "";
+      if (errBox) errBox.innerText = "";
+
+      const modalEl = document.getElementById("pinChangeModal");
+      if (modalEl) {
+        modalEl.style.zIndex = "500";
+        modalEl.classList.add("open");
+      }
+      setTimeout(() => {
+        if (oldInput) oldInput.focus();
+      }, 60);
+    }
+
+    function closePinChangeModal() {
+      const modal = document.getElementById("pinChangeModal");
+      if (modal) modal.classList.remove("open");
+      const errBox = document.getElementById("pinChangeErrorMsg");
+      if (errBox) errBox.innerText = "";
+    }
+
+    function handlePinChangeSubmit(e) {
+      e.preventDefault();
+      const oldPin = document.getElementById("pinChangeOldPin").value.trim();
+      const newPin = document.getElementById("pinChangeNewPin").value.trim();
+      const confirmPin = document.getElementById("pinChangeConfirmPin").value.trim();
+      const errBox = document.getElementById("pinChangeErrorMsg");
+
+      const setErr = (msg) => {
+        if (errBox) errBox.innerText = msg;
+        showToast(msg);
+      };
+
+      const normOld = normalizeDigits(oldPin);
+      const normCurrentAdmin = normalizeDigits(ADMIN_PASS);
+      const isOldValid = (oldPin === ADMIN_PASS) || (normOld && normCurrentAdmin && normOld === normCurrentAdmin);
+
+      if (!isOldValid) {
+        setErr("ওল্ড পিন সঠিক নয়");
+        return;
+      }
+
+      if (!newPin || newPin !== confirmPin) {
+        setErr("নিউ পিন ও কনফার্ম পিন এক নয়");
+        return;
+      }
+
+      saveCustomAdminPin(newPin);
+      closePinChangeModal();
+      showToast("অ্যাডমিন পিন সফলভাবে পরিবর্তন হয়েছে");
+    }
+
+    function openMemberPinChangeModal(ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      const idInput = document.getElementById("memberPinMemberId");
+      const oldInput = document.getElementById("memberPinOldPin");
+      const newInput = document.getElementById("memberPinNewPin");
+      const confirmInput = document.getElementById("memberPinConfirmPin");
+      const errBox = document.getElementById("memberPinChangeErrorMsg");
+      if (idInput) idInput.value = "";
+      if (oldInput) oldInput.value = "";
+      if (newInput) newInput.value = "";
+      if (confirmInput) confirmInput.value = "";
+      if (errBox) errBox.innerText = "";
+
+      const modalEl = document.getElementById("memberPinChangeModal");
+      if (modalEl) {
+        modalEl.style.zIndex = "500";
+        modalEl.classList.add("open");
+      }
+      setTimeout(() => {
+        if (idInput) idInput.focus();
+      }, 60);
+    }
+
+    function closeMemberPinChangeModal() {
+      const modal = document.getElementById("memberPinChangeModal");
+      if (modal) modal.classList.remove("open");
+      const errBox = document.getElementById("memberPinChangeErrorMsg");
+      if (errBox) errBox.innerText = "";
+    }
+
+    function handleMemberPinChangeSubmit(e) {
+      e.preventDefault();
+      const memberIdVal = document.getElementById("memberPinMemberId").value.trim();
+      const oldPin = document.getElementById("memberPinOldPin").value.trim();
+      const newPin = document.getElementById("memberPinNewPin").value.trim();
+      const confirmPin = document.getElementById("memberPinConfirmPin").value.trim();
+      const errBox = document.getElementById("memberPinChangeErrorMsg");
+
+      const setErr = (msg) => {
+        if (errBox) errBox.innerText = msg;
+        showToast(msg);
+      };
+
+      if (!memberIdVal) {
+        setErr("সদস্য আইডি লিখুন");
+        return;
+      }
+
+      const normInputId = normalizeDigits(memberIdVal).toLowerCase();
+      const targetIdx = (db.members || []).findIndex((m) => {
+        if (!m) return false;
+        const rawId = String(m.member_id || "").trim();
+        return rawId === memberIdVal || (normInputId && normalizeDigits(rawId).toLowerCase() === normInputId);
+      });
+
+      if (targetIdx === -1) {
+        setErr("সদস্য আইডি পাওয়া যায়নি");
+        return;
+      }
+
+      const memberObj = db.members[targetIdx];
+      const currentMemberPin = String(memberObj.member_password || "").trim();
+      const normOld = normalizeDigits(oldPin);
+      const normCurrentPin = normalizeDigits(currentMemberPin);
+
+      const isOldValid =
+        (currentMemberPin && (oldPin === currentMemberPin || (normOld && normCurrentPin && normOld === normCurrentPin))) ||
+        (!currentMemberPin && !oldPin);
+
+      if (!isOldValid) {
+        setErr("ওল্ড পিন সঠিক নয়");
+        return;
+      }
+
+      if (!newPin || newPin !== confirmPin) {
+        setErr("নিউ পিন ও কনফার্ম পিন এক নয়");
+        return;
+      }
+
+      db.members[targetIdx].member_password = newPin;
+      saveDB();
+      closeMemberPinChangeModal();
+      syncRecordToSheetDB("members", db.members[targetIdx], "update");
+      showToast("সদস্যের পিন সফলভাবে পরিবর্তন হয়েছে");
+    }
+
+    function confirmMemberProfilePass() {
+      const entered = document.getElementById("memberPassInput").value.trim();
+      if (!entered) {
+        showToast("পাসওয়ার্ড লিখুন");
+        return;
+      }
+
+      const normEntered = normalizeDigits(entered);
+      const normAdm = normalizeDigits(ADMIN_PASS);
+      const isAdminMatch = entered === ADMIN_PASS || (normEntered && normAdm && normEntered === normAdm);
+
+      const matchesMemberCredential = (enteredVal) => {
+        const raw = String(enteredVal || "").trim();
+        const norm = normalizeDigits(raw);
+        if (typeof MEMBER_ACCESS_PASS === "string" && MEMBER_ACCESS_PASS.trim()) {
+          const mpRaw = MEMBER_ACCESS_PASS.trim();
+          const mpNorm = normalizeDigits(mpRaw);
+          if (raw === mpRaw || (norm && norm === mpNorm)) return true;
+        }
+        return (db.members || []).some((m) => {
+          if (!m) return false;
+          const pRaw = String(m.member_password || "").trim();
+          if (!pRaw) return false;
+          const pNorm = normalizeDigits(pRaw);
+          return raw === pRaw || (norm && pNorm && norm === pNorm);
+        });
+      };
+
+      if (pendingPassMode === "members_section" || pendingPassMode === "protected_view") {
+        const matchesAnyMemberPin = matchesMemberCredential(entered);
+        if (isAdminMatch || matchesAnyMemberPin) {
+          if (isAdminMatch) isAdmin = true;
+          isMemberSessionUnlocked = true;
+          if (pendingPassMode === "members_section") {
+            isMembersSectionUnlocked = true;
+          }
+          const nextView = pendingPassMode === "members_section" ? "members" : pendingProtectedTargetView;
+          const nextCb = pendingProtectedCallback;
+          closeMemberPassModal();
+          pendingProtectedTargetView = null;
+          pendingProtectedCallback = null;
+          applySessionPermissions();
+          if (typeof nextCb === "function") {
+            nextCb();
+          } else if (nextView) {
+            switchView(nextView);
+          }
+          showToast("পাসওয়ার্ড যাচাই সফল হয়েছে");
+        } else {
+          showToast("পাসওয়ার্ড সঠিক নয়");
+        }
+        return;
+      }
+
+      if (pendingMemberProfileIdx === null || !db.members[pendingMemberProfileIdx]) return;
+      const m = db.members[pendingMemberProfileIdx];
+      const expectedMemberPass = String(m.member_password || "").trim();
+      const normExpected = normalizeDigits(expectedMemberPass);
+      if (
+        isAdminMatch ||
+        (expectedMemberPass && (entered === expectedMemberPass || (normEntered && normExpected && normEntered === normExpected))) ||
+        matchesMemberCredential(entered)
+      ) {
+        const target = m;
+        closeMemberPassModal();
+        showMemberProfileModal(target);
+      } else {
+        showToast("সদস্য পাসওয়ার্ড সঠিক নয়");
+      }
+    }
+
+    let activeModalSheet = null;
+    let activeModalIndex = null;
+
+    function generateAutoUniqueId(sheetKey, keyName) {
+      const prefixMap = {
+        loans: "LN",
+        loanApps: "LNA",
+        expenses: "EXP",
+        admissionApps: "ADM"
+      };
+      const pfx = prefixMap[sheetKey] || "ID";
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const existingList = db[sheetKey] || [];
+      let maxSeq = 0;
+      existingList.forEach((row) => {
+        const raw = String((row && row[keyName]) || "");
+        const match = raw.match(/(\d+)$/);
+        if (match) {
+          const n = parseInt(match[1], 10);
+          if (!isNaN(n) && n > maxSeq) maxSeq = n;
+        }
+      });
+      const nextSeq = String(maxSeq + 1).padStart(3, "0");
+      const randSuffix = String(Math.floor(10 + Math.random() * 89));
+      return `${pfx}-${y}${m}${d}-${nextSeq}${randSuffix}`;
+    }
+
+    function openRecordModal(sheetKey, idx) {
+      const isPublicForm = (sheetKey === "loanApps" || sheetKey === "admissionApps") && typeof idx !== "number";
+      if (!isPublicForm && !requireAdminAccess()) return;
+      const schema = SHEET_SCHEMAS[sheetKey];
+      if (!schema) return;
+      activeModalSheet = sheetKey;
+      activeModalIndex = typeof idx === "number" ? idx : null;
+      const existing = activeModalIndex !== null && db[sheetKey][activeModalIndex] ? db[sheetKey][activeModalIndex] : {};
+
+      document.getElementById("recordModalTitle").innerText =
+        activeModalIndex !== null ? `${schema.title} — এডিট করুন` : `${schema.title} — নতুন যোগ করুন`;
+
+      const container = document.getElementById("dynamicFieldsContainer");
+      container.innerHTML = schema.fields
+        .map((f) => {
+          let val = existing[f.key] || "";
+          if (
+            activeModalIndex === null &&
+            !val &&
+            (sheetKey === "admissionApps" || sheetKey === "loanApps") &&
+            f.key === "app_id"
+          ) {
+            val = generateAutoUniqueId(sheetKey, f.key);
+          }
+          if (f.type === "select") {
+            const opts = (f.options || [])
+              .map((o) => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`)
+              .join("");
+            return `<div class="form-group"><label>${f.label}</label><select name="${f.key}">${opts}</select></div>`;
+          }
+          if (f.type === "textarea") {
+            return `<div class="form-group full-span"><label>${f.label}</label><textarea name="${f.key}">${val}</textarea></div>`;
+          }
+          if (f.type === "photo") {
+            return `<div class="form-group full-span">
+              <label>${f.label}</label>
+              <input type="file" accept="image/*" data-photo-key="${f.key}" onchange="handlePhotoFileChange(this, '${f.key}')" />
+              <input type="hidden" name="${f.key}" id="photo_val_${f.key}" value="${val}" />
+              ${val ? `<img src="${val}" alt="${f.label}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;margin-top:6px;border:1px solid #cbd8e8;" />` : ""}
+            </div>`;
+          }
+          return `<div class="form-group"><label>${f.label}</label><input type="text" name="${f.key}" value="${String(val).replace(/"/g, "&quot;")}" /></div>`;
+        })
+        .join("");
+
+      document.getElementById("recordModal").classList.add("open");
+    }
+
+    function handlePhotoFileChange(inputEl, key) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 240;
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || maxW) * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const hidden = document.getElementById("photo_val_" + key);
+          if (hidden) hidden.value = canvas.toDataURL("image/jpeg", 0.72);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function closeRecordModal() {
+      document.getElementById("recordModal").classList.remove("open");
+      activeModalSheet = null;
+      activeModalIndex = null;
+    }
+
+    function saveDynamicRecord(e) {
+      e.preventDefault();
+      if (!activeModalSheet) return;
+      const isPublicForm = (activeModalSheet === "loanApps" || activeModalSheet === "admissionApps") && activeModalIndex === null;
+      if (!isPublicForm && !requireAdminAccess()) return;
+      const sheetKey = activeModalSheet;
+      const editIdx = activeModalIndex;
+      const schema = SHEET_SCHEMAS[sheetKey];
+      const formEl = document.getElementById("dynamicRecordForm");
+      const record = {};
+      schema.fields.forEach((f) => {
+        const ctrl = formEl.elements[f.key];
+        record[f.key] = ctrl ? ctrl.value : "";
+      });
+      if (editIdx === null) {
+        if ((sheetKey === "admissionApps" || sheetKey === "loanApps") && !String(record.app_id || "").trim()) {
+          record.app_id = generateAutoUniqueId(sheetKey, "app_id");
+        }
+      }
+
+      if ((sheetKey === "loanApps" || sheetKey === "admissionApps") && !record.status) {
+        record.status = "পেন্ডিং";
+      }
+
+      let syncAction = "add";
+
+      if (editIdx !== null && db[sheetKey][editIdx]) {
+        syncAction = "update";
+        db[sheetKey][editIdx] = record;
+        showToast(`${schema.title} আপডেট হচ্ছে...`);
+      } else {
+        const appendBottomSheets = ["members", "loans", "committee"];
+        if (appendBottomSheets.includes(sheetKey)) {
+          if (sheetKey === "members") {
+            const parsedId = parseSerialNumber(record.member_id);
+            const maxExisting = (db.members || []).reduce((mx, m) => {
+              const s = typeof (m && m.__serialOrder) === "number" ? m.__serialOrder : 0;
+              return s > mx ? s : mx;
+            }, 0);
+            record.__serialOrder = parsedId !== null ? parsedId : maxExisting + 1;
+          }
+          db[sheetKey].push(record);
+        } else {
+          db[sheetKey].unshift(record);
+        }
+        showToast(`${schema.title}-এ পাঠানো হচ্ছে...`);
+      }
+
+      if (sheetKey === "loanApps") {
+        appendWorkLog("loan", record, editIdx !== null ? "লোন তথ্য এডিট" : "নতুন লোন আবেদন (পেন্ডিং)");
+        pushAppNotification("লোনের আবেদন", `লোনের আবেদন: ${record.applicant_name || "আবেদনকারী"}`, `পরিমাণ: ${record.loan_bdt || "-"} • আইডি: ${record.app_id || "-"}`, "all");
+      } else if (sheetKey === "admissionApps") {
+        appendWorkLog("admission", record, editIdx !== null ? "তথ্য এডিট" : "নতুন আবেদন (পেন্ডিং)");
+        pushAppNotification("ভর্তি আবেদন", `ভর্তি আবেদন: ${record.applicant_name || "আবেদনকারী"}`, `মোবাইল: ${record.phone || "-"} • আইডি: ${record.app_id || "-"}`, "all");
+      } else if (sheetKey === "bank") {
+        pushAppNotification("টাকা এন্ট্রি", `টাকা এন্ট্রি (${record.date || "আজ"})`, `জমা: ${record.bank_deposit || "0"} • উত্তোলন: ${record.bank_withdraw || "0"} • এন্ট্রি: ${record.entry_by || "-"}`, "all");
+      } else if (sheetKey === "expenses") {
+        pushAppNotification("খরচের বিবরণ", `খরচ এন্ট্রি (${record.date || "আজ"})`, `সংগঠনের খরচ: ${record.org_expense || "0"} • বর্ষপূর্তি খরচ: ${record.anniversary_expense || "0"}`, "all");
+      } else if (sheetKey === "members") {
+        pushAppNotification("সদস্য তালিকা", `${editIdx !== null ? "সদস্য আপডেট" : "নতুন সদস্য যুক্ত"}: ${record.name || "সদস্য"}`, `আইডি: ${record.member_id || "-"} • জমা: ${record.total_deposit || record.deposit_amount || "0"} • বাকি: ${record.due_amount || "0"}`, "all");
+      } else if (sheetKey === "loans") {
+        pushAppNotification("লোন তালিকা", `${editIdx !== null ? "লোন আপডেট" : "নতুন লোন যুক্ত"}: ${record.borrower_name || "লোন গ্রহিতা"}`, `আইডি: ${record.loan_id || "-"} • লোন: ${record.loan_amount || "0"} • বাকি: ${record.due || "0"}`, "all");
+      } else if (sheetKey === "committee") {
+        pushAppNotification("কমিটি তালিকা", `${editIdx !== null ? "কমিটি আপডেট" : "নতুন কমিটি যুক্ত"}: ${record.name || "সদস্য"}`, `পদবি: ${record.designation || "-"}`, "all");
+      }
+
+      saveDB();
+      closeRecordModal();
+      renderAll();
+      syncRecordToSheetDB(sheetKey, record, syncAction);
+    }
+
+    function deleteRecord(sheetKey, idx) {
+      if (!requireAdminAccess()) return;
+      const removed = db[sheetKey][idx];
+      db[sheetKey].splice(idx, 1);
+      saveDB();
+      renderAll();
+      showToast("এন্ট্রি মুছে ফেলা হয়েছে");
+      if (removed) deleteRecordFromSheetDB(sheetKey, removed);
+    }
+
+    function formatItemDisplay(sheetKey, item) {
+      if (sheetKey === "members") {
+        return {
+          top: `🪪 ${item.member_id || "আইডি নেই"} • জমা: ${item.total_deposit || "৳ ০"} • বাকি: ${item.due_amount || "৳ ০"}`,
+          title: `👤 ${item.name || "নাম নেই"}`,
+          sub: `মোবাইল: ${item.phone || "-"} • মাসিক জমা: ${item.monthly_deposit || "-"} • ঠিকানা: ${item.address || "-"}`,
+          photo: item.photo || ""
+        };
+      }
+      if (sheetKey === "loans") {
+        return {
+          top: `💳 ${item.loan_id || "লোন আইডি"} • লোন: ${item.loan_amount || "৳ ০"} • বাকি: ${item.due || "৳ ০"}`,
+          title: `👤 ${item.borrower_name || "লোন গ্রহিতা"}`,
+          sub: `কিস্তি: ${item.monthly_installment || "-"} • জামিনদার: ${item.guarantor_name || "-"} • মোবাইল: ${item.phone || "-"}`,
+          photo: item.photo || ""
+        };
+      }
+      if (sheetKey === "committee") {
+        return {
+          top: `🏛️ ${item.designation || "পদবি"}`,
+          title: `👤 ${item.name || "নাম"}`,
+          sub: "কার্যকরী কমিটি",
+          photo: item.photo || ""
+        };
+      }
+      if (sheetKey === "bank") {
+        return {
+          top: `🏦 তারিখ: ${item.date || "-"} • ব্যাংকে মোট: ${item.bank_total || "৳ ০"}`,
+          title: `জমা: ${item.bank_deposit || "৳ ০"} • উত্তোলন: ${item.bank_withdraw || "৳ ০"}`,
+          sub: `এন্ট্রি: ${item.entry_by || "-"}`,
+          photo: ""
+        };
+      }
+      if (sheetKey === "expenses") {
+        return {
+          top: `🧾 তারিখ: ${item.date || "-"} • এন্ট্রি: ${item.entry_by || "-"}`,
+          title: `সংগঠনের খরচ: ${item.org_expense || "৳ ০"} • বর্ষপূর্তি খরচ: ${item.anniversary_expense || "৳ ০"}`,
+          sub: `বিবরণ: ${item.expense_note || "-"}`,
+          photo: ""
+        };
+      }
+      if (sheetKey === "loanApps") {
+        return {
+          top: `📝 আবেদন আইডি: ${item.app_id || "-"} • ${item.status || "পেন্ডিং"}`,
+          title: `👤 ${item.applicant_name || "আবেদনকারী"}`,
+          sub: `পরিমাণ: ${item.loan_bdt || "-"} • মোবাইল: ${item.phone || "-"}`,
+          photo: item.applicant_photo || ""
+        };
+      }
+      return {
+        top: `📋 আইডি: ${item.app_id || "-"} • ${item.status || "পেন্ডিং"}`,
+        title: `👤 ${item.applicant_name || "আবেদনকারী"}`,
+        sub: `${item.payment_type || "-"} • ${item.percentage || "-"} • মোবাইল: ${item.phone || "-"}`,
+        photo: item.applicant_photo || ""
+      };
+    }
+
+    function showMemberProfileModal(m) {
+      const schema = SHEET_SCHEMAS.members;
+      document.getElementById("memberProfileTitle").innerText =
+        `${m.member_id || ""} — ${m.name || "সদস্য প্রোফাইল"}`;
+      const rowsHtml = schema.fields
+        .filter((f) => f.key !== "member_password")
+        .map((f) => {
+          const val = m[f.key] || "-";
+          if (f.type === "photo") {
+            return `<div style="margin-bottom:8px;"><strong>${f.label}:</strong><br/>${
+              val && val !== "-"
+                ? `<img src="${val}" alt="${f.label}" style="width:72px;height:78px;object-fit:cover;border-radius:10px;border:1px solid #cbd8e8;margin-top:4px;" />`
+                : "ছবি নেই"
+            }</div>`;
+          }
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+        })
+        .join("");
+      document.getElementById("memberProfileBody").innerHTML = rowsHtml;
+      document.getElementById("memberProfileModal").classList.add("open");
+    }
+
+    function showLoanDetailModal(loanItem) {
+      const schema = SHEET_SCHEMAS.loans;
+      if (!loanItem || !schema) return;
+      document.getElementById("memberProfileTitle").innerText =
+        `${loanItem.loan_id || ""} — ${loanItem.borrower_name || "লোন বিস্তারিত তথ্য"}`;
+      const rowsHtml = schema.fields
+        .map((f) => {
+          const val = loanItem[f.key] || "-";
+          if (f.type === "photo") {
+            return `<div style="margin-bottom:8px;"><strong>${f.label}:</strong><br/>${
+              val && val !== "-"
+                ? `<img src="${val}" alt="${f.label}" style="width:72px;height:78px;object-fit:cover;border-radius:10px;border:1px solid #cbd8e8;margin-top:4px;" />`
+                : "ছবি নেই"
+            }</div>`;
+          }
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+        })
+        .join("");
+      document.getElementById("memberProfileBody").innerHTML = rowsHtml;
+      document.getElementById("memberProfileModal").classList.add("open");
+    }
+
+    function openLoanDetailModal(idx) {
+      const loanItem = (db.loans || [])[idx];
+      if (!loanItem) return;
+      showLoanDetailModal(loanItem);
+    }
+
+    function showBankDetailModal(bankItem) {
+      const schema = SHEET_SCHEMAS.bank;
+      if (!bankItem || !schema) return;
+      document.getElementById("memberProfileTitle").innerText =
+        `ব্যাংক হিসাব — ${bankItem.date || "তারিখ নেই"}`;
+      const rowsHtml = schema.fields
+        .map((f) => {
+          const val = bankItem[f.key] || "-";
+          if (f.type === "photo") {
+            return `<div style="margin-bottom:8px;"><strong>${f.label}:</strong><br/>${
+              val && val !== "-"
+                ? `<img src="${val}" alt="${f.label}" style="width:72px;height:78px;object-fit:cover;border-radius:10px;border:1px solid #cbd8e8;margin-top:4px;" />`
+                : "ছবি নেই"
+            }</div>`;
+          }
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+        })
+        .join("");
+      document.getElementById("memberProfileBody").innerHTML = rowsHtml;
+      document.getElementById("memberProfileModal").classList.add("open");
+    }
+
+    function openBankDetailModal(idx) {
+      const bankItem = (db.bank || [])[idx];
+      if (!bankItem) return;
+      showBankDetailModal(bankItem);
+    }
+
+    function openExpenseDetailModal(idx) {
+      const expItem = (db.expenses || [])[idx];
+      const schema = SHEET_SCHEMAS.expenses;
+      if (!expItem || !schema) return;
+      document.getElementById("memberProfileTitle").innerText =
+        `খরচের বিবরণ — ${expItem.date || "তারিখ নেই"}`;
+      const rowsHtml = schema.fields
+        .map((f) => {
+          const val = expItem[f.key] || "-";
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+        })
+        .join("");
+      document.getElementById("memberProfileBody").innerHTML = rowsHtml;
+      document.getElementById("memberProfileModal").classList.add("open");
+    }
+
+    function closeMemberProfileModal() {
+      document.getElementById("memberProfileModal").classList.remove("open");
+    }
+
+    function renderSheetList(sheetKey) {
+      const container = document.getElementById("list-" + sheetKey);
+      if (!container) return;
+      const items = db[sheetKey] || [];
+      if (!items.length) {
+        container.innerHTML = `<p style="font-size:13px; color:var(--muted);">এখনো কোনো এন্ট্রি নেই। উপরের + বাটনে চাপ দিয়ে নতুন যোগ করুন।</p>`;
+        return;
+      }
+
+      container.innerHTML = items
+        .map((item, idx) => {
+          if (sheetKey === "members") {
+            const parseNum = (v) => {
+              if (v === undefined || v === null) return 0;
+              const eng = String(v)
+                .replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)])
+                .replace(/,/g, "")
+                .replace(/[^0-9.-]/g, "");
+              const n = parseFloat(eng);
+              return isNaN(n) ? 0 : n;
+            };
+            const dueVal = parseNum(item.due_amount);
+            const hasDeposit = parseNum(item.total_deposit) > 0 || parseNum(item.deposit_amount) > 0 || String(item.status || "").trim() === "পেইড";
+
+            let statusBadgeHtml = "";
+            if (dueVal > 0) {
+              statusBadgeHtml = `<div class="member-due-text">⊗ বাকি: ${Math.round(dueVal).toLocaleString("en-US")}</div>`;
+            } else if (hasDeposit) {
+              statusBadgeHtml = `<div class="member-paid-text">● পেইড</div>`;
+            }
+
+            const avatarHtml = item.photo
+              ? `<img class="member-row-photo" src="${item.photo}" alt="" />`
+              : `<div class="member-row-avatar">${(item.name || "স").slice(0, 2)}</div>`;
+
+            const lastLoginText = getMemberLastLoginText(item);
+            const neverLoggedIn = lastLoginText === "এখনো লগইন করেনি";
+            const lastLoginLine = neverLoggedIn
+              ? `<div style="font-size:11.5px; font-weight:700; color:#d93025; line-height:1.25;">🕒 শেষ লগইন: এখনো লগইন করেনি</div>`
+              : `<div style="font-size:11.5px; font-weight:600; color:#475569; line-height:1.25;">🕒 শেষ লগইন: ${lastLoginText}</div>`;
+
+            return `
+          <div class="member-row-card">
+            <div class="member-row-main" onclick="openMemberProfileGate(${idx})">
+              ${avatarHtml}
+              <div class="member-row-info">
+                <div class="member-row-id">🪪 <span>${item.member_id || "আইডি নেই"}</span></div>
+                <div class="member-row-name">👤 <span>${item.name || "নাম নেই"}</span></div>
+                ${lastLoginLine}
+              </div>
+            </div>
+            <div class="member-row-right">
+              ${statusBadgeHtml}
+              <div class="member-admin-mini">
+                <button type="button" class="icon-edit-btn" onclick="openRecordModal('${sheetKey}', ${idx})">+ / এডিট</button>
+                <button type="button" class="btn-danger-outline" onclick="deleteRecord('${sheetKey}', ${idx})">মুছুন</button>
+              </div>
+            </div>
+          </div>`;
+          }
+
+          if (sheetKey === "loans") {
+            const parseNum = (v) => {
+              if (v === undefined || v === null) return 0;
+              const eng = String(v)
+                .replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)])
+                .replace(/,/g, "")
+                .replace(/[^0-9.-]/g, "");
+              const n = parseFloat(eng);
+              return isNaN(n) ? 0 : n;
+            };
+            const dueNum = parseNum(item.due);
+            const hasPaidOrLoan = parseNum(item.paid) > 0 || parseNum(item.loan_amount) > 0 || parseNum(item.principal_profit) > 0;
+            let loanBadgeHtml = "";
+            if (dueNum > 0) {
+              loanBadgeHtml = `<div class="member-due-text">⊗ বাকি: ${Math.round(dueNum).toLocaleString("en-US")}</div>`;
+            } else if (hasPaidOrLoan) {
+              loanBadgeHtml = `<div class="member-paid-text">● পেইড</div>`;
+            }
+
+            const loanIdText = item.loan_id || "লোন আইডি নেই";
+            const borrowerNameText = item.borrower_name || "নাম নেই";
+            const loanAvatarHtml = item.photo
+              ? `<img class="member-row-photo" src="${item.photo}" alt="" />`
+              : `<div class="member-row-avatar">${borrowerNameText.slice(0, 2)}</div>`;
+
+            return `
+          <div class="member-row-card">
+            <div class="member-row-main" onclick="openLoanDetailModal(${idx})">
+              ${loanAvatarHtml}
+              <div class="member-row-info">
+                <div class="member-row-id">💳 <span>${loanIdText}</span></div>
+                <div class="member-row-name">👤 <span>${borrowerNameText}</span></div>
+              </div>
+            </div>
+            <div class="member-row-right">
+              ${loanBadgeHtml}
+              <div class="member-admin-mini">
+                <button type="button" class="icon-edit-btn" onclick="event.stopPropagation(); openRecordModal('${sheetKey}', ${idx})">+ / এডিট</button>
+                <button type="button" class="btn-danger-outline" onclick="event.stopPropagation(); deleteRecord('${sheetKey}', ${idx})">মুছুন</button>
+              </div>
+            </div>
+          </div>`;
+          }
+
+          if (sheetKey === "bank") {
+            const parseNum = (v) => {
+              if (v === undefined || v === null) return 0;
+              const eng = String(v)
+                .replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)])
+                .replace(/,/g, "")
+                .replace(/[^0-9.-]/g, "");
+              const n = parseFloat(eng);
+              return isNaN(n) ? 0 : n;
+            };
+            const dateText = item.date || "তারিখ নেই";
+            const depNum = parseNum(item.bank_deposit);
+            const wdrNum = parseNum(item.bank_withdraw);
+            const depText = `জমা: ${Math.round(depNum).toLocaleString("en-US")}`;
+            const wdrText = `উত্তোলন: ${Math.round(wdrNum).toLocaleString("en-US")}`;
+            const bankAvatarHtml = `<div class="member-row-avatar">🏦</div>`;
+
+            return `
+          <div class="member-row-card">
+            <div class="member-row-main" onclick="openBankDetailModal(${idx})">
+              ${bankAvatarHtml}
+              <div class="member-row-info">
+                <div class="member-row-id">📅 <span>${dateText}</span></div>
+                <div class="member-row-name"><span>${depText}</span></div>
+              </div>
+            </div>
+            <div class="member-row-right">
+              <div class="member-due-text">${wdrText}</div>
+              <div class="member-admin-mini">
+                <button type="button" class="icon-edit-btn" onclick="event.stopPropagation(); openRecordModal('${sheetKey}', ${idx})">+ / এডিট</button>
+                <button type="button" class="btn-danger-outline" onclick="event.stopPropagation(); deleteRecord('${sheetKey}', ${idx})">মুছুন</button>
+              </div>
+            </div>
+          </div>`;
+          }
+
+          if (sheetKey === "expenses") {
+            const parseNum = (v) => {
+              if (v === undefined || v === null) return 0;
+              const eng = String(v)
+                .replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)])
+                .replace(/,/g, "")
+                .replace(/[^0-9.-]/g, "");
+              const n = parseFloat(eng);
+              return isNaN(n) ? 0 : n;
+            };
+            const dateText = item.date || "তারিখ নেই";
+            const orgExpNum = parseNum(item.org_expense);
+            const annivExpNum = parseNum(item.anniversary_expense);
+            const noteText = item.expense_note || `সংগঠনের খরচ: ${Math.round(orgExpNum).toLocaleString("en-US")}`;
+            const totalRowExp = orgExpNum + annivExpNum;
+
+            return `
+          <div class="member-row-card">
+            <div class="member-row-main" onclick="openExpenseDetailModal(${idx})">
+              <div class="member-row-avatar">🧾</div>
+              <div class="member-row-info">
+                <div class="member-row-id">📅 <span>${dateText}</span></div>
+                <div class="member-row-name"><span>${noteText}</span></div>
+              </div>
+            </div>
+            <div class="member-row-right">
+              <div class="member-due-text">খরচ: ${Math.round(totalRowExp).toLocaleString("en-US")}</div>
+              <div class="member-admin-mini">
+                <button type="button" class="icon-edit-btn" onclick="event.stopPropagation(); openRecordModal('${sheetKey}', ${idx})">+ / এডিট</button>
+                <button type="button" class="btn-danger-outline" onclick="event.stopPropagation(); deleteRecord('${sheetKey}', ${idx})">মুছুন</button>
+              </div>
+            </div>
+          </div>`;
+          }
+
+          const disp = formatItemDisplay(sheetKey, item);
+          const avatarHtml = disp.photo
+            ? `<img class="member-photo-img" src="${disp.photo}" alt="" />`
+            : `<div class="avatar-square">${(disp.title.replace(/^👤\s*/, "") || "স").slice(0, 2)}</div>`;
+          return `
+          <div class="directory-item">
+            <div class="item-left">
+              ${avatarHtml}
+              <div class="item-meta">
+                <div class="item-id-line">${disp.top}</div>
+                <div class="item-name-line">${disp.title}</div>
+                <div class="item-sub-line">${disp.sub}</div>
+              </div>
+            </div>
+            <div class="item-actions-col">
+              <button type="button" class="icon-edit-btn" onclick="openRecordModal('${sheetKey}', ${idx})">+ / এডিট</button>
+              <button type="button" class="btn-danger-outline" onclick="deleteRecord('${sheetKey}', ${idx})">মুছুন</button>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    function appendWorkLog(kind, item, actionLabel) {
+      const logKey = kind === "loan" ? "loanLogs" : "admissionLogs";
+      const nowStr = new Date().toLocaleString("bn-BD");
+      const nameVal = item.applicant_name || "নাম নেই";
+      const idVal = item.app_id || "আইডি নেই";
+      const dateVal = item.app_date || "তারিখ নেই";
+      const stVal = item.status || "পেন্ডিং";
+      const summaryLine = `আইডি: ${idVal} | তারিখ: ${dateVal} | নাম: ${nameVal} | স্ট্যাটাস: ${stVal}`;
+      db[logKey].unshift({
+        time: nowStr,
+        action: actionLabel,
+        summary: summaryLine,
+        fullText: `${summaryLine} | আপডেট: ${actionLabel} (${nowStr})`
+      });
+      saveDB();
+    }
+
+    let pendingStatusChange = null;
+
+    function applyApplicationStatusNow(kind, idx, newStatus) {
+      const listKey = kind === "loan" ? "loanApps" : "admissionApps";
+      const item = (db[listKey] || [])[idx];
+      if (!item) return;
+      item.status = newStatus;
+      appendWorkLog(kind, item, `স্ট্যাটাস → ${newStatus}`);
+      pushAppNotification(
+        kind === "loan" ? "লোন স্ট্যাটাস" : "ভর্তি স্ট্যাটাস",
+        `${item.applicant_name || "আবেদনকারী"} — ${newStatus}`,
+        `আইডি: ${item.app_id || "-"} • নতুন স্ট্যাটাস: ${newStatus}`,
+        "all"
+      );
+      saveDB();
+      renderAll();
+      syncRecordToSheetDB(listKey, item, "update");
+      showToast(`স্ট্যাটাস "${newStatus}" করা হয়েছে`);
+    }
+
+    function setApplicationStatus(kind, idx, newStatus) {
+      if (!isAdmin) {
+        pendingStatusChange = { kind, idx, newStatus };
+        showToast("স্ট্যাটাস পরিবর্তন করতে অ্যাডমিন পাসওয়ার্ড দিন");
+        openAdminLoginModal();
+        return;
+      }
+      applyApplicationStatusNow(kind, idx, newStatus);
+    }
+
+    function openApplicationDetailModal(kind, idx) {
+      const isLoan = kind === "loan";
+      const listKey = isLoan ? "loanApps" : "admissionApps";
+      const schema = SHEET_SCHEMAS[listKey];
+      const item = (db[listKey] || [])[idx];
+      if (!item || !schema) return;
+
+      const titleEl = document.getElementById("appDetailTitle");
+      const bodyEl = document.getElementById("appDetailBody");
+      const modalEl = document.getElementById("appDetailModal");
+      if (!titleEl || !bodyEl || !modalEl) return;
+
+      titleEl.innerText = `${item.app_id || ""} — ${item.applicant_name || (isLoan ? "লোন আবেদন" : "ভর্তি আবেদন")}`;
+
+      const rowsHtml = schema.fields
+        .map((f) => {
+          const val = f.key === "status" ? (item[f.key] || "পেন্ডিং") : (item[f.key] || "-");
+          if (f.type === "photo") {
+            return `<div style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong><br/>${
+              val && val !== "-"
+                ? `<img src="${val}" alt="${f.label}" style="width:76px;height:82px;object-fit:cover;border-radius:10px;border:1px solid #cbd8e8;margin-top:4px;" />`
+                : "ছবি নেই"
+            }</div>`;
+          }
+          return `<div style="padding:6px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+        })
+        .join("");
+
+      bodyEl.innerHTML = rowsHtml;
+      modalEl.classList.add("open");
+    }
+
+    function closeAppDetailModal() {
+      const modalEl = document.getElementById("appDetailModal");
+      if (modalEl) modalEl.classList.remove("open");
+    }
+
+    function renderStatusPage(kind) {
+      const isLoan = kind === "loan";
+      const listKey = isLoan ? "loanApps" : "admissionApps";
+      const containerId = isLoan ? "list-loan-status" : "list-admission-status";
+
+      const container = document.getElementById(containerId);
+      const rawItems = db[listKey] || [];
+
+      if (!container) return;
+      if (!rawItems.length) {
+        container.innerHTML = `<p style="font-size:13px; color:var(--muted);">এখনো কোনো আবেদন নেই। উপরের + বাটনে চাপ দিয়ে আবেদন যোগ করুন।</p>`;
+        return;
+      }
+
+      const seenKeys = new Set();
+      const uniqueEntries = [];
+      rawItems.forEach((item, idx) => {
+        if (!item) return;
+        const idPart = String(item.app_id || "").trim();
+        const namePart = String(item.applicant_name || "").trim();
+        const datePart = String(item.app_date || "").trim();
+        const dedupKey = idPart || `${namePart}__${datePart}__${idx}`;
+        if (seenKeys.has(dedupKey)) return;
+        seenKeys.add(dedupKey);
+        uniqueEntries.push({ item, idx });
+      });
+
+      container.innerHTML = uniqueEntries
+        .map(({ item, idx }) => {
+          const curStatus = item.status || "পেন্ডিং";
+          const nameVal = item.applicant_name || "নাম নেই";
+          const dateVal = item.app_date || "তারিখ নেই";
+          const idVal = item.app_id || "আইডি নেই";
+          const photoSrc = item.applicant_photo || "";
+          const subSummary = isLoan
+            ? `পরিমাণ: ${item.loan_bdt || "-"} • মোবাইল: ${item.phone || "-"}`
+            : `${item.payment_type || "-"} • মোবাইল: ${item.phone || "-"}`;
+
+          const badgeClass =
+            curStatus === "অনুমোদিত"
+              ? "status-paid"
+              : curStatus === "বাতিল"
+              ? "status-pending"
+              : "status-neutral";
+
+          const avatarHtml = photoSrc
+            ? `<img class="member-row-photo" src="${photoSrc}" alt="" />`
+            : `<div class="member-row-avatar">${nameVal.slice(0, 2)}</div>`;
+
+          return `
+          <div class="app-status-card">
+            <div class="app-status-top" onclick="openApplicationDetailModal('${kind}', ${idx})">
+              <div class="app-status-left">
+                ${avatarHtml}
+                <div class="app-status-meta">
+                  <div class="app-status-id">${dateVal} • ${idVal}</div>
+                  <div class="app-status-name">${nameVal}</div>
+                  <div class="app-status-sub">${subSummary}</div>
+                </div>
+              </div>
+              <div class="app-status-right">
+                <span class="status-badge ${badgeClass}">${curStatus}</span>
+                <span class="app-tap-hint">বিস্তারিত দেখুন ›</span>
+              </div>
+            </div>
+            <div class="status-btn-group">
+              <button type="button" class="st-btn ${curStatus === "পেন্ডিং" ? "active-pending" : ""}" onclick="event.stopPropagation(); setApplicationStatus('${kind}', ${idx}, 'পেন্ডিং')">পেন্ডিং</button>
+              <button type="button" class="st-btn ${curStatus === "অনুমোদিত" ? "active-approved" : ""}" onclick="event.stopPropagation(); setApplicationStatus('${kind}', ${idx}, 'অনুমোদিত')">অনুমোদিত</button>
+              <button type="button" class="st-btn ${curStatus === "বাতিল" ? "active-rejected" : ""}" onclick="event.stopPropagation(); setApplicationStatus('${kind}', ${idx}, 'বাতিল')">বাতিল</button>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    function renderInlineAppForms() {
+      ["loanApps", "admissionApps"].forEach((sheetKey) => {
+        const container = document.getElementById("inlineFields-" + sheetKey);
+        const schema = SHEET_SCHEMAS[sheetKey];
+        if (!container || !schema) return;
+        if (container.dataset.rendered === "1") return;
+        container.innerHTML = schema.fields
+          .map((f) => {
+            let val = "";
+            if ((sheetKey === "admissionApps" || sheetKey === "loanApps") && f.key === "app_id") {
+              val = generateAutoUniqueId(sheetKey, f.key);
+            }
+            if (f.type === "select") {
+              const opts = (f.options || [])
+                .map((o) => `<option value="${o}">${o}</option>`)
+                .join("");
+              return `<div class="form-group"><label>${f.label}</label><select name="${f.key}">${opts}</select></div>`;
+            }
+            if (f.type === "textarea") {
+              return `<div class="form-group full-span"><label>${f.label}</label><textarea name="${f.key}"></textarea></div>`;
+            }
+            if (f.type === "photo") {
+              return `<div class="form-group full-span">
+                <label>${f.label}</label>
+                <input type="file" accept="image/*" onchange="handleInlinePhotoChange(this, '${sheetKey}', '${f.key}')" />
+                <input type="hidden" name="${f.key}" id="inline_photo_${sheetKey}_${f.key}" value="" />
+              </div>`;
+            }
+            return `<div class="form-group"><label>${f.label}</label><input type="text" name="${f.key}" value="${val}" /></div>`;
+          })
+          .join("");
+        container.dataset.rendered = "1";
+      });
+    }
+
+    function handleInlinePhotoChange(inputEl, sheetKey, key) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 240;
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || maxW) * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const hidden = document.getElementById("inline_photo_" + sheetKey + "_" + key);
+          if (hidden) hidden.value = canvas.toDataURL("image/jpeg", 0.72);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveInlineFormRecord(e, sheetKey) {
+      e.preventDefault();
+      const schema = SHEET_SCHEMAS[sheetKey];
+      const formEl = document.getElementById("inlineForm-" + sheetKey);
+      if (!schema || !formEl) return;
+      const record = {};
+      schema.fields.forEach((f) => {
+        const ctrl = formEl.elements[f.key];
+        record[f.key] = ctrl ? ctrl.value : "";
+      });
+      if ((sheetKey === "admissionApps" || sheetKey === "loanApps") && !String(record.app_id || "").trim()) {
+        record.app_id = generateAutoUniqueId(sheetKey, "app_id");
+      }
+      if (!record.status) {
+        record.status = "পেন্ডিং";
+      }
+      db[sheetKey].unshift(record);
+      appendWorkLog(sheetKey === "loanApps" ? "loan" : "admission", record, "নতুন আবেদন (পেন্ডিং)");
+      if (sheetKey === "loanApps") {
+        pushAppNotification("লোনের আবেদন", `লোনের আবেদন: ${record.applicant_name || "আবেদনকারী"}`, `পরিমাণ: ${record.loan_bdt || "-"} • আইডি: ${record.app_id || "-"}`, "all");
+      } else if (sheetKey === "admissionApps") {
+        pushAppNotification("ভর্তি আবেদন", `ভর্তি আবেদন: ${record.applicant_name || "আবেদনকারী"}`, `মোবাইল: ${record.phone || "-"} • আইডি: ${record.app_id || "-"}`, "all");
+      }
+      saveDB();
+      formEl.reset();
+      const container = document.getElementById("inlineFields-" + sheetKey);
+      if (container) {
+        container.dataset.rendered = "0";
+        renderInlineAppForms();
+      }
+      renderAll();
+      syncRecordToSheetDB(sheetKey, record, "add");
+    }
+
+    function renderAll() {
+      sortMembersBySerialOrder();
+      applySessionPermissions();
+      renderInlineAppForms();
+      Object.keys(SHEET_SCHEMAS).forEach((k) => renderSheetList(k));
+      renderStatusPage("loan");
+      renderStatusPage("admission");
+      renderAppNotifications();
+      renderActivityTracker();
+      document.getElementById("homeCountMembers").innerText = `${db.members.length} জন`;
+      document.getElementById("homeCountLoans").innerText = `${db.loans.length} টি`;
+      const quickNum = (v) => {
+        if (v === undefined || v === null) return 0;
+        const eng = String(v).replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)]).replace(/,/g, "").replace(/[^0-9.-]/g, "");
+        const n = parseFloat(eng);
+        return isNaN(n) ? 0 : n;
+      };
+      const totalExp = (db.expenses || []).reduce((s, r) => s + quickNum(r.org_expense) + quickNum(r.anniversary_expense), 0)
+        + (db.bank || []).reduce((s, r) => s + quickNum(r.org_expense) + quickNum(r.anniversary_expense), 0);
+      document.getElementById("homeCountExpenses").innerText = `৳ ${Math.round(totalExp).toLocaleString("bn-BD")}`;
+
+      const numVal = (v) => {
+        if (v === undefined || v === null) return 0;
+        if (typeof v === "number") return isNaN(v) ? 0 : v;
+        const eng = String(v)
+          .replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)])
+          .replace(/,/g, "")
+          .replace(/[^0-9.-]/g, "");
+        const n = parseFloat(eng);
+        return isNaN(n) ? 0 : n;
+      };
+      const fmtNum = (n) => Math.round(n).toLocaleString("en-US");
+
+      const sumByAliases = (arr, aliases) => {
+        const list = normalizeFirebaseArray(arr) || [];
+        return list.reduce((acc, row) => {
+          if (!row || typeof row !== "object") return acc;
+          let picked = 0;
+          for (let i = 0; i < aliases.length; i++) {
+            const key = aliases[i];
+            if (row[key] !== undefined && row[key] !== null && String(row[key]).trim() !== "") {
+              const n = numVal(row[key]);
+              if (n !== 0 || String(row[key]).trim() === "0" || String(row[key]).trim() === "০") {
+                picked = n;
+                break;
+              }
+            }
+          }
+          return acc + picked;
+        }, 0);
+      };
+
+      const membersSumTotalDep = sumByAliases(db.members, ["total_deposit", "মোট জমা", "মোট_জমা"]);
+      const membersSumDepAmt = sumByAliases(db.members, ["deposit_amount", "জমার পরিমাণ", "জমার_পরিমাণ", "monthly_deposit", "মাসিক জমা"]);
+      const totalMembersDeposit = membersSumTotalDep > 0 ? membersSumTotalDep : membersSumDepAmt;
+
+      const totalDue = sumByAliases(db.members, ["due_amount", "বাকি"]);
+      const totalAdvance = sumByAliases(db.members, ["advance_deposit", "অগ্রিম জমা", "অগ্রিম_জমা"]);
+      const totalSpecial = sumByAliases(db.members, ["special_collection", "স্পেশাল কালেকশন", "স্পেশাল_কালেকশন"]);
+      const totalFineBank = sumByAliases(db.bank, ["fine", "জরিমানা"]);
+      const totalFineCombined = totalFineBank;
+
+      const totalCashIn = sumByAliases(db.bank, ["bank_deposit", "ব্যাংক জমা", "ব্যাংক_জমা", "ক্যাশ জমা", "মোট ক্যাশ জমা"]);
+      const totalCashOut = sumByAliases(db.bank, ["bank_withdraw", "ব্যাংক উত্তোলন", "ব্যাংক_উত্তোলন", "ক্যাশ উত্তোলন", "মোট ক্যাশ উত্তোলন"]);
+      const totalProfit = sumByAliases(db.bank, ["profit", "প্রফিট", "মোট প্রফিট"]);
+      const totalOrgExpense = sumByAliases(db.expenses, ["org_expense", "সংগঠনের খরচ", "amount", "expense", "খরচ"]) + sumByAliases(db.bank, ["org_expense", "সংগঠনের খরচ", "সমিতির খরচ", "মোট সমিতির খরচ"]);
+      const totalServiceCharge = sumByAliases(db.bank, ["service_charge", "ব্যাংক সার্ভিস সার্চ", "ব্যাংক সার্ভিস চার্জ"]);
+      const totalAdmissionFee = sumByAliases(db.bank, ["admission_fee", "ভর্তি ফিঃ", "ভর্তি ফি", "সদস্য ভর্তি ফিঃ"]) + sumByAliases(db.members, ["admission_fee", "সদস্য ভর্তি ফিঃ", "সদস্য ভর্তি ফি", "ভর্তি ফিঃ"]);
+      const totalAnnivFee = sumByAliases(db.bank, ["anniversary_fee", "বর্ষপূর্তি অনুষ্ঠান ফিঃ", "বর্ষপূর্তি অনুষ্ঠান ফি"]) + sumByAliases(db.members, ["anniversary_fee", "অনুষ্ঠান ফিঃ", "অনুষ্ঠান ফি", "বর্ষপূর্তি অনুষ্ঠান ফিঃ"]);
+      const totalAnnivExpense = sumByAliases(db.expenses, ["anniversary_expense", "বর্ষপূর্তি অনুষ্ঠান খরচ"]) + sumByAliases(db.bank, ["anniversary_expense", "বর্ষপূর্তি অনুষ্ঠান খরচ"]);
+      const totalEmergencyFund = sumByAliases(db.bank, ["emergency_fund", "জরুরি তহবিল", "মোট জরুরি তহবিল ফান্ড"]);
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+      };
+
+      setTxt("dashTotalMembersDeposit", fmtNum(totalMembersDeposit));
+      setTxt("dashTotalDue", fmtNum(totalDue));
+      setTxt("dashTotalAdvance", fmtNum(totalAdvance));
+      setTxt("dashTotalSpecial", fmtNum(totalSpecial));
+      setTxt("dashTotalFineFee", fmtNum(totalFineCombined));
+
+      setTxt("dashTotalCashIn", fmtNum(totalCashIn));
+      setTxt("dashTotalCashOut", fmtNum(totalCashOut));
+      setTxt("dashTotalProfit", fmtNum(totalProfit));
+      setTxt("dashTotalOrgExpense", fmtNum(totalOrgExpense));
+      setTxt("dashTotalServiceCharge", fmtNum(totalServiceCharge));
+      setTxt("dashTotalAdmissionFee", fmtNum(totalAdmissionFee));
+      setTxt("dashTotalAnnivFee", fmtNum(totalAnnivFee));
+      setTxt("dashTotalAnnivExpense", fmtNum(totalAnnivExpense));
+      setTxt("dashTotalFineOnly", fmtNum(totalFineCombined));
+      setTxt("dashTotalEmergencyFund", fmtNum(totalEmergencyFund));
+
+      const loanTotalInvest = sumByAliases(db.loans, ["loan_amount", "লোন টাকা"]);
+      const loanProcessingFee = sumByAliases(db.loans, ["processing_fee", "লোন প্রসেসিং ফিঃ", "লোন প্রসেসিং ফি"]);
+      const loanTotalExpense = sumByAliases(db.loans, ["expense", "খরচ", "মোট খরচ"]);
+      const loanTotalPaid = sumByAliases(db.loans, ["paid", "পরিশোধ"]);
+      const loanRemainingAmt = sumByAliases(db.loans, ["remaining_amount", "অবশিষ্ট টাকা"]);
+      const loanTotalDue = sumByAliases(db.loans, ["due", "বাকি"]);
+
+      setTxt("loanDashTotalInvest", fmtNum(loanTotalInvest));
+      setTxt("loanDashProcessingFee", fmtNum(loanProcessingFee));
+      setTxt("loanDashTotalExpense", fmtNum(loanTotalExpense));
+      setTxt("loanDashTotalPaid", fmtNum(loanTotalPaid));
+      setTxt("loanDashRemaining", fmtNum(loanRemainingAmt));
+      setTxt("loanDashTotalDue", fmtNum(loanTotalDue));
+    }
+
+    loadDB();
+    db.notifications = readAppNotifications();
+    db.notifications.forEach((n) => {
+      if (n && n.id) __cfcSeenNotifIds.add(String(n.id));
+    });
+    sortMembersBySerialOrder();
+    applySessionPermissions();
+    renderAll();
+    loadFromSheetDB(false);
+    setInterval(() => {
+      if (__cfcCurrentUserRole !== "guest") {
+        recordUserActivity("heartbeat", null, null, null, false);
+      } else {
+        recordInstallOrOpenOnce();
+      }
+      loadFromSheetDB(false);
+    }, 5000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && __cfcCurrentUserRole !== "guest") {
+        recordUserActivity("heartbeat", null, null, null, true);
+      }
+    });
+    recordInstallOrOpenOnce();
+    showBkashLockScreen("");
+  </script>
+
+  <div id="cfcAutoUpdateModal" style="display:none; position:fixed; inset:0; background:rgba(9,50,86,0.72); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#ffffff; width:100%; max-width:380px; border-radius:18px; padding:20px 18px; text-align:center; box-shadow:0 16px 38px rgba(0,0,0,0.32); border:1px solid #dce7f3;">
+      <div style="font-size:38px; line-height:1; margin-bottom:8px;">🚀</div>
+      <h3 style="margin:0 0 8px; color:#093256; font-size:18px; font-weight:800;">অ্যাপের নতুন আপডেট এসেছে!</h3>
+      <p id="cfcAutoUpdateMsg" style="margin:0 0 16px; color:#334155; font-size:13.5px; line-height:1.55;">
+        নতুন ফিচার, ডিজাইন বা সিকিউরিটি আপডেট যোগ করা হয়েছে। এখনই আপডেট করুন।
+      </p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" onclick="applyCfcAutoUpdateNow()" style="flex:1 1 160px; background:linear-gradient(135deg,#0f4c81,#093256); color:#ffffff; border:none; border-radius:10px; padding:11px 14px; font-size:14px; font-weight:800; cursor:pointer;">
+          এখনই আপডেট করুন
+        </button>
+        <button type="button" onclick="dismissCfcAutoUpdateModal()" style="background:#eef2f6; color:#1e293b; border:none; border-radius:10px; padding:11px 14px; font-size:13px; font-weight:700; cursor:pointer;">
+          পরে করব
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const LOCAL_HTML_VERSION = "1.0";
+      const LOCAL_VER_KEY = "cfc_installed_html_version_v1";
+      let __latestRemoteVersion = null;
+
+      function getCurrentTrackedVersion() {
+        try {
+          if (window.localStorage) {
+            return window.localStorage.getItem(LOCAL_VER_KEY) || LOCAL_HTML_VERSION;
+          }
+        } catch (e) {}
+        return LOCAL_HTML_VERSION;
+      }
+
+      window.dismissCfcAutoUpdateModal = function () {
+        const m = document.getElementById("cfcAutoUpdateModal");
+        if (m) m.style.display = "none";
+      };
+
+      window.applyCfcAutoUpdateNow = async function () {
+        try {
+          if (__latestRemoteVersion && window.localStorage) {
+            window.localStorage.setItem(LOCAL_VER_KEY, String(__latestRemoteVersion));
+          }
+        } catch (e) {}
+
+        try {
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+        } catch (e) {}
+
+        try {
+          if ("serviceWorker" in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update().catch(() => {})));
+          }
+        } catch (e) {}
+
+        const url = new URL(window.location.href);
+        url.searchParams.set("v", String(__latestRemoteVersion || Date.now()));
+        window.location.replace(url.toString());
+      };
+
+      async function checkRemoteAppVersion() {
+        const baseUrl = (typeof FIREBASE_DB_URL === "string" ? FIREBASE_DB_URL : "").replace(/\/+$/, "");
+        if (!baseUrl) return;
+        try {
+          const res = await fetch(`${baseUrl}/app_settings.json?t=${Date.now()}`);
+          if (!res.ok) return;
+          const cfg = await res.json();
+          if (!cfg || !cfg.latest_version) return;
+
+          const remoteVer = String(cfg.latest_version).trim();
+          const currentVer = String(getCurrentTrackedVersion()).trim();
+
+          if (remoteVer && remoteVer !== currentVer) {
+            __latestRemoteVersion = remoteVer;
+            const msgEl = document.getElementById("cfcAutoUpdateMsg");
+            if (msgEl && cfg.message) {
+              msgEl.innerText = String(cfg.message);
+            }
+            const modal = document.getElementById("cfcAutoUpdateModal");
+            if (modal) modal.style.display = "flex";
+          }
+        } catch (e) {}
+      }
+
+      window.addEventListener("load", () => {
+        setTimeout(checkRemoteAppVersion, 1200);
+        setInterval(checkRemoteAppVersion, 30000);
+      });
+    })();
+  </script>
+
 </body>
 </html>
