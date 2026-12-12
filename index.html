@@ -2497,11 +2497,27 @@
 
     function detectIsAppInstalled() {
       try {
-        if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
-        if (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) return true;
-        if (window.matchMedia && window.matchMedia("(display-mode: minimal-ui)").matches) return true;
+        const href = String(window.location.href || "");
+        const search = String(window.location.search || "");
+        const hash = String(window.location.hash || "");
+        const ref = String(document.referrer || "");
+        const ua = String((navigator && navigator.userAgent) || "");
+        if (/([?&]|)(apk|app|installed|webview|twabridge)=1/i.test(search) || /([#&])(apk|app|installed|webview)=1/i.test(hash)) {
+          return true;
+        }
+        if (/wv|;\s*wv\)|median|gonative|webview|Capacitor|Cordova|CFC_APK|CFCApp/i.test(ua)) {
+          return true;
+        }
+        if (ref.indexOf("android-app://") === 0) return true;
+        if (window.matchMedia && (
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.matchMedia("(display-mode: fullscreen)").matches ||
+          window.matchMedia("(display-mode: minimal-ui)").matches ||
+          window.matchMedia("(display-mode: window-controls-overlay)").matches
+        )) return true;
         if (window.navigator && window.navigator.standalone === true) return true;
-        if (document.referrer && document.referrer.indexOf("android-app://") === 0) return true;
+        if (window.AndroidInterface || window.NativeApp || window.CFCNative) return true;
+        if (href.indexOf("file://") === 0) return true;
       } catch (e) {}
       return false;
     }
@@ -2526,20 +2542,19 @@
         const prev = idx !== -1 ? db.activity[idx] : null;
         const alreadyLoggedIn = Boolean(prev && (prev.role === "admin" || prev.role === "member" || (prev.memberId && String(prev.memberId).trim())));
 
-        if (alreadyLoggedIn && __cfcCurrentUserRole === "guest") {
-          return;
-        }
-
+        const nextInstalled = Boolean((prev && prev.isInstalled) || installedFlag);
         const entry = Object.assign({}, prev || {}, {
           id: uKey,
           userKey: uKey,
           deviceId: deviceId,
-          userLabel: alreadyLoggedIn && prev.userLabel ? prev.userLabel : (installedFlag ? "অ্যাপ ইন্সটল করেছে (লগইন হয়নি)" : "অ্যাপ ওপেন করেছে (লগইন হয়নি)"),
+          userLabel: alreadyLoggedIn && prev.userLabel
+            ? prev.userLabel
+            : (nextInstalled ? "অ্যাপ ইন্সটল করেছে (লগইন হয়নি)" : "অ্যাপ ওপেন করেছে (লগইন হয়নি)"),
           role: alreadyLoggedIn && prev.role ? prev.role : "guest",
           memberId: alreadyLoggedIn && prev.memberId ? prev.memberId : "",
-          isInstalled: Boolean((prev && prev.isInstalled) || installedFlag),
+          isInstalled: nextInstalled,
           platformLabel: (prev && prev.platformLabel) || platformLabel,
-          installedAtStr: (prev && prev.installedAtStr) || (installedFlag ? timeStr : ""),
+          installedAtStr: (prev && prev.installedAtStr) || (nextInstalled ? timeStr : ""),
           firstOpenedAtStr: (prev && prev.firstOpenedAtStr) || timeStr,
           lastSeenAt: nowTs,
           lastSeenStr: timeStr
@@ -2685,6 +2700,8 @@
       const idx = db.activity.findIndex((a) => a && (a.userKey === uKey || getUniqueUserKey(a.userLabel, a.role, a.memberId, a.deviceId) === uKey));
       const prev = idx !== -1 ? db.activity[idx] : null;
 
+      const isPinLoginEvent = eventType === "pin_login";
+      const nextInstalled = Boolean((prev && prev.isInstalled) || detectIsAppInstalled());
       const entry = {
         id: uKey,
         userKey: uKey,
@@ -2692,10 +2709,12 @@
         userLabel: userLabel,
         role: roleVal,
         memberId: memberIdVal,
-        isInstalled: Boolean((prev && prev.isInstalled) || detectIsAppInstalled()),
+        isInstalled: nextInstalled,
         platformLabel: (prev && prev.platformLabel) || ((/android/i.test(navigator.userAgent || "")) ? "Android" : "মোবাইল / ব্রাউজার"),
-        installedAtStr: (prev && prev.installedAtStr) || (detectIsAppInstalled() ? timeStr : ""),
+        installedAtStr: (prev && prev.installedAtStr) || (nextInstalled ? timeStr : ""),
         firstOpenedAtStr: (prev && prev.firstOpenedAtStr) || timeStr,
+        lastLoginAt: isPinLoginEvent ? nowTs : ((prev && prev.lastLoginAt) || 0),
+        lastLoginStr: isPinLoginEvent ? timeStr : ((prev && prev.lastLoginStr) || ""),
         lastSeenAt: nowTs,
         lastSeenStr: timeStr
       };
@@ -2821,8 +2840,9 @@
             ? `<span class="status-badge status-paid">● সক্রিয়</span>`
             : `<span class="status-badge status-neutral">অফলাইন</span>`;
           const roleText = u.role === "admin" ? "অ্যাডমিন" : (u.role === "member" ? "সদস্য" : "লগইন হয়নি");
-          const installStatusText = u.isInstalled ? "✅ ইন্সটল করা আছে" : "🌐 ব্রাউজার / ইন্সটল হয়নি";
+          const installStatusText = u.isInstalled ? "✅ অ্যাপ ইনস্টল করা আছে" : "🌐 ব্রাউজার / ইনস্টল হয়নি";
           const idLine = u.memberId ? `আইডি: ${u.memberId} • ${roleText} • ${installStatusText}` : `${roleText} • ${installStatusText}`;
+          const loginTimeDisplay = u.lastLoginStr || (u.role === "admin" || u.role === "member" ? u.lastSeenStr : "এখনো লগইন হয়নি");
           const deviceShort = u.deviceId ? `ডিভাইস: ${String(u.deviceId).slice(-8)}` : "";
 
           return `
@@ -2832,7 +2852,8 @@
                 <div class="member-row-avatar">${(u.userLabel || "ব").slice(0, 2)}</div>
                 <div class="app-status-meta">
                   <div class="app-status-id">${idLine}</div>
-                  <div class="app-status-name">👤 ${u.userLabel || "ব্যবহারকারী"}</div>
+                  <div class="app-status-name">👤 লগইন নাম: ${u.userLabel || "ব্যবহারকারী"}</div>
+                  <div class="app-status-sub">🔑 লগইন সময়: <strong>${loginTimeDisplay}</strong></div>
                   <div class="app-status-sub">🕒 লাস্ট সিন: <strong>${u.lastSeenStr || "-"}</strong>${deviceShort ? ` • ${deviceShort}` : ""}</div>
                 </div>
               </div>
@@ -4277,8 +4298,12 @@
       loadFromSheetDB(false);
     }, 5000);
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden && __cfcCurrentUserRole !== "guest") {
-        recordUserActivity("heartbeat", null, null, null, true);
+      if (!document.hidden) {
+        if (__cfcCurrentUserRole !== "guest") {
+          recordUserActivity("heartbeat", null, null, null, true);
+        } else {
+          recordInstallOrOpenOnce();
+        }
       }
     });
     recordInstallOrOpenOnce();
