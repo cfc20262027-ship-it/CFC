@@ -2960,13 +2960,123 @@
 
     const FIREBASE_DB_URL = "https://cfc-apps-8a15a-default-rtdb.asia-southeast1.firebasedatabase.app";
 
+    const PROTECTED_DATA_KEYS = ["members", "loans", "committee", "bank", "loanApps", "expenses", "admissionApps", "loanLogs", "admissionLogs", "memberStatementLogs"];
+    let __cfcHasEverLoadedRemoteDb = false;
+
+    function cloneDbSafe(obj) {
+      try {
+        return JSON.parse(JSON.stringify(obj || {}));
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function mergeProtectedSheetArray(localArr, remoteArr, key) {
+      const loc = normalizeFirebaseArray(localArr) || [];
+      const rem = normalizeFirebaseArray(remoteArr) || [];
+      if (!loc.length && rem.length) return rem.slice();
+      if (loc.length && !rem.length) return loc.slice();
+      if (!loc.length && !rem.length) return [];
+
+      const idFieldMap = {
+        members: "member_id",
+        loans: "loan_id",
+        loanApps: "app_id",
+        admissionApps: "app_id"
+      };
+      const idKey = idFieldMap[key];
+      if (!idKey) {
+        return loc.length >= rem.length ? loc.slice() : rem.slice();
+      }
+
+      const map = new Map();
+      const order = [];
+      const getItemKey = (item, fallbackIdx) => {
+        if (!item || typeof item !== "object") return "__idx_" + fallbackIdx;
+        const rawId = normalizeDigits(String(item[idKey] || "")).trim().toLowerCase();
+        if (rawId) return "id:" + rawId;
+        const namePart = String(item.name || item.borrower_name || item.applicant_name || "").trim().toLowerCase();
+        if (namePart) return "name:" + namePart;
+        return "__idx_" + fallbackIdx;
+      };
+
+      rem.forEach((item, i) => {
+        const k = getItemKey(item, i);
+        map.set(k, Object.assign({}, item));
+        order.push(k);
+      });
+
+      loc.forEach((item, i) => {
+        const k = getItemKey(item, rem.length + i);
+        if (map.has(k)) {
+          map.set(k, Object.assign({}, map.get(k), item));
+        } else {
+          map.set(k, Object.assign({}, item));
+          order.push(k);
+        }
+      });
+
+      return order.map((k) => map.get(k)).filter(Boolean);
+    }
+
+    async function fetchLatestRemoteSnapshot(baseUrl) {
+      try {
+        const res = await fetch(`${baseUrl}/cfc_db.json?t=${Date.now()}`);
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (!json || typeof json !== "object") return null;
+        const remoteDb = (json.db && typeof json.db === "object") ? json.db : json;
+        const remoteMs = typeof json.updatedAtMs === "number"
+          ? json.updatedAtMs
+          : (json.updatedAt ? Date.parse(json.updatedAt) || 0 : 0);
+        return { raw: json, remoteDb, remoteMs };
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function writeSharedStateToCloud(reasonLabel) {
       const baseUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
       if (!baseUrl) return false;
       const pushTs = Date.now();
       __cfcLastLocalMutationAt = Math.max(__cfcLastLocalMutationAt, pushTs);
       saveDB();
+
       try {
+        const snap = await fetchLatestRemoteSnapshot(baseUrl);
+        const safeDbToWrite = cloneDbSafe(db);
+
+        if (snap && snap.remoteDb) {
+          __cfcHasEverLoadedRemoteDb = true;
+          PROTECTED_DATA_KEYS.forEach((k) => {
+            const localList = normalizeFirebaseArray(safeDbToWrite[k]) || [];
+            const remoteList = normalizeFirebaseArray(snap.remoteDb[k]) || [];
+            if (!localList.length && remoteList.length) {
+              safeDbToWrite[k] = remoteList.slice();
+            } else if (localList.length && remoteList.length && reasonLabel === "manual_sync" && snap.remoteMs > (__cfcLastLocalMutationAt - 5000)) {
+              safeDbToWrite[k] = mergeProtectedSheetArray(localList, remoteList, k);
+            }
+          });
+
+          const remoteAct = normalizeFirebaseArray(snap.remoteDb.activity) || [];
+          safeDbToWrite.activity = dedupeActivityRecords([].concat(
+            Array.isArray(safeDbToWrite.activity) ? safeDbToWrite.activity : [],
+            remoteAct
+          ));
+
+          const remoteNotifs = normalizeFirebaseArray(snap.remoteDb.notifications) || [];
+          safeDbToWrite.notifications = mergeNotificationLists(
+            Array.isArray(safeDbToWrite.notifications) ? safeDbToWrite.notifications : [],
+            remoteNotifs
+          );
+        } else {
+          const allEmpty = PROTECTED_DATA_KEYS.every((k) => !(normalizeFirebaseArray(safeDbToWrite[k]) || []).length);
+          const hasAnyNotifOrAct = ((safeDbToWrite.notifications && safeDbToWrite.notifications.length) || (safeDbToWrite.activity && safeDbToWrite.activity.length));
+          if (allEmpty && !hasAnyNotifOrAct) {
+            return false;
+          }
+        }
+
         const res = await fetch(`${baseUrl}/cfc_db.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -2974,10 +3084,22 @@
             updatedAt: new Date(pushTs).toISOString(),
             updatedAtMs: pushTs,
             reason: reasonLabel || "update",
-            db: db
+            db: safeDbToWrite
           })
         });
-        return res.ok;
+
+        if (res.ok) {
+          PROTECTED_DATA_KEYS.forEach((k) => {
+            if (Array.isArray(safeDbToWrite[k])) {
+              db[k] = safeDbToWrite[k];
+            }
+          });
+          if (Array.isArray(safeDbToWrite.activity)) db.activity = safeDbToWrite.activity;
+          if (Array.isArray(safeDbToWrite.notifications)) db.notifications = safeDbToWrite.notifications;
+          saveDB();
+          return true;
+        }
+        return false;
       } catch (e) {
         return false;
       }
@@ -3000,6 +3122,39 @@
       markLocalMutation();
       saveDB();
       renderAll();
+      const baseUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+      if (baseUrl && sheetKey && Array.isArray(db[sheetKey])) {
+        const pushTs = Date.now();
+        __cfcLastLocalMutationAt = Math.max(__cfcLastLocalMutationAt, pushTs);
+        try {
+          const snap = await fetchLatestRemoteSnapshot(baseUrl);
+          const safeDbToWrite = cloneDbSafe(db);
+          if (snap && snap.remoteDb) {
+            PROTECTED_DATA_KEYS.forEach((k) => {
+              if (k === sheetKey) {
+                safeDbToWrite[k] = Array.isArray(db[k]) ? db[k].slice() : [];
+              } else {
+                const locList = normalizeFirebaseArray(safeDbToWrite[k]) || [];
+                const remList = normalizeFirebaseArray(snap.remoteDb[k]) || [];
+                if (!locList.length && remList.length) {
+                  safeDbToWrite[k] = remList.slice();
+                }
+              }
+            });
+          }
+          await fetch(`${baseUrl}/cfc_db.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              updatedAt: new Date(pushTs).toISOString(),
+              updatedAtMs: pushTs,
+              reason: `${sheetKey}:delete`,
+              db: safeDbToWrite
+            })
+          });
+          return;
+        } catch (e) {}
+      }
       await writeSharedStateToCloud(`${sheetKey}:delete`);
     }
 
@@ -3046,22 +3201,19 @@
         const hasFreshLocalMutation = (__cfcLastLocalMutationAt > 0) && (!remoteMs || (__cfcLastLocalMutationAt - remoteMs > 2000));
         let changed = false;
 
-        if (!hasFreshLocalMutation) {
-          Object.keys(db).forEach((k) => {
-            if (k === "notifications" || k === "activity") return;
+        __cfcHasEverLoadedRemoteDb = true;
+        if (!hasFreshLocalMutation || (remoteMs && remoteMs >= __cfcLastLocalMutationAt)) {
+          PROTECTED_DATA_KEYS.forEach((k) => {
             const arr = normalizeFirebaseArray(remoteDb[k]);
             if (arr !== null) {
-              db[k] = arr;
-              changed = true;
-            }
-          });
-        } else if (remoteMs && remoteMs >= __cfcLastLocalMutationAt) {
-          Object.keys(db).forEach((k) => {
-            if (k === "notifications" || k === "activity") return;
-            const arr = normalizeFirebaseArray(remoteDb[k]);
-            if (arr !== null) {
-              db[k] = arr;
-              changed = true;
+              const currentLoc = Array.isArray(db[k]) ? db[k] : [];
+              if (arr.length > 0) {
+                db[k] = arr;
+                changed = true;
+              } else if (!currentLoc.length) {
+                db[k] = [];
+                changed = true;
+              }
             }
           });
         }
