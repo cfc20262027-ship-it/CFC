@@ -2553,10 +2553,10 @@
         const hash = String(window.location.hash || "");
         const ref = String(document.referrer || "");
         const ua = String((navigator && navigator.userAgent) || "");
-        if (/([?&]| )(apk|app|installed|webview|twabridge)=1 /i.test(search) || /([#&])(apk|app|installed|webview)=1 /i.test(hash)) {
+        if (/([?&]|^)(apk|app|installed|webview|twabridge)=1(&|$)/i.test(search) || /([#&])(apk|app|installed|webview)=1(&|$)/i.test(hash)) {
           return true;
         }
-        if (/wv |;\s*wv\)|median|gonative|webview|Capacitor|Cordova|CFC_APK|CFCApp/i.test(ua)) {
+        if (/\bwv\b|;\s*wv\)|median|gonative|webview|Capacitor|Cordova|CFC_APK|CFCApp/i.test(ua)) {
           return true;
         }
         if (ref.indexOf("android-app://") === 0) return true;
@@ -3731,6 +3731,15 @@
       };
     }
 
+    function escapeHtml(str) {
+      return String(str === undefined || str === null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function showMemberProfileModal(m) {
       const schema = SHEET_SCHEMAS.members;
       document.getElementById("memberProfileTitle").innerText =
@@ -3746,7 +3755,7 @@
                 : "ছবি নেই"
             }</div>`;
           }
-          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${escapeHtml(f.label)}:</strong> ${escapeHtml(val)}</div>`;
         })
         .join("");
       document.getElementById("memberProfileBody").innerHTML = rowsHtml;
@@ -3768,7 +3777,7 @@
                 : "ছবি নেই"
             }</div>`;
           }
-          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${escapeHtml(f.label)}:</strong> ${escapeHtml(val)}</div>`;
         })
         .join("");
       document.getElementById("memberProfileBody").innerHTML = rowsHtml;
@@ -3796,7 +3805,7 @@
                 : "ছবি নেই"
             }</div>`;
           }
-          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${escapeHtml(f.label)}:</strong> ${escapeHtml(val)}</div>`;
         })
         .join("");
       document.getElementById("memberProfileBody").innerHTML = rowsHtml;
@@ -3818,7 +3827,7 @@
       const rowsHtml = schema.fields
         .map((f) => {
           const val = expItem[f.key] || "-";
-          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+          return `<div style="padding:5px 0; border-bottom:1px solid #eef2f6;"><strong>${escapeHtml(f.label)}:</strong> ${escapeHtml(val)}</div>`;
         })
         .join("");
       document.getElementById("memberProfileBody").innerHTML = rowsHtml;
@@ -4093,7 +4102,7 @@
                 : "ছবি নেই"
             }</div>`;
           }
-          return `<div style="padding:6px 0; border-bottom:1px solid #eef2f6;"><strong>${f.label}:</strong> ${val}</div>`;
+          return `<div style="padding:6px 0; border-bottom:1px solid #eef2f6;"><strong>${escapeHtml(f.label)}:</strong> ${escapeHtml(val)}</div>`;
         })
         .join("");
 
@@ -4290,8 +4299,8 @@
         const n = parseFloat(eng);
         return isNaN(n) ? 0 : n;
       };
-      const totalExp = (db.expenses || []).reduce((s, r) => s + quickNum(r.org_expense) + quickNum(r.anniversary_expense), 0)
-        + (db.bank || []).reduce((s, r) => s + quickNum(r.org_expense) + quickNum(r.anniversary_expense), 0);
+      const totalExp = (db.expenses || []).reduce((s, r) => s + quickNum(r.org_expense), 0)
+        + (db.bank || []).reduce((s, r) => s + quickNum(r.org_expense), 0);
       document.getElementById("homeCountExpenses").innerText = `৳ ${Math.round(totalExp).toLocaleString("bn-BD")}`;
 
       const numVal = (v) => {
