@@ -4451,8 +4451,16 @@
         const n = parseFloat(eng);
         return isNaN(n) ? 0 : n;
       };
-      const totalExp = (db.expenses || []).reduce((s, r) => s + quickNum(r.org_expense), 0)
-        + (db.bank || []).reduce((s, r) => s + quickNum(r.org_expense), 0);
+      const totalExp = (db.expenses || []).reduce((s, r) => {
+        if (!r || typeof r !== "object") return s;
+        const orgV = quickNum(r.org_expense !== undefined ? r.org_expense : r["সংগঠনের খরচ"]);
+        const annivV = quickNum(r.anniversary_expense !== undefined ? r.anniversary_expense : r["বর্ষপূর্তি অনুষ্ঠান খরচ"]);
+        const somitiV = quickNum(
+          r.committee_expense !== undefined ? r.committee_expense :
+          (r.somiti_expense !== undefined ? r.somiti_expense : r["সমিতির খরচ"])
+        );
+        return s + orgV + annivV + somitiV;
+      }, 0);
       document.getElementById("homeCountExpenses").innerText = `৳ ${Math.round(totalExp).toLocaleString("bn-BD")}`;
 
       const numVal = (v) => {
@@ -4499,7 +4507,7 @@
       const totalCashIn = sumByAliases(db.bank, ["bank_deposit", "ব্যাংক জমা", "ব্যাংক_জমা", "ক্যাশ জমা", "মোট ক্যাশ জমা"]);
       const totalCashOut = sumByAliases(db.bank, ["bank_withdraw", "ব্যাংক উত্তোলন", "ব্যাংক_উত্তোলন", "ক্যাশ উত্তোলন", "মোট ক্যাশ উত্তোলন"]);
       const totalProfit = sumByAliases(db.bank, ["profit", "প্রফিট", "মোট প্রফিট"]);
-      const totalOrgExpense = sumByAliases(db.expenses, ["org_expense", "সংগঠনের খরচ", "amount", "expense", "খরচ"]) + sumByAliases(db.bank, ["org_expense", "সংগঠনের খরচ", "সমিতির খরচ", "মোট সমিতির খরচ"]);
+      const totalOrgExpense = sumByAliases(db.expenses, ["org_expense", "সংগঠনের খরচ", "amount", "expense", "খরচ"]);
       const totalServiceCharge = sumByAliases(db.bank, ["service_charge", "ব্যাংক সার্ভিস সার্চ", "ব্যাংক সার্ভিস চার্জ"]);
       const totalAdmissionFee = sumByAliases(db.bank, ["admission_fee", "ভর্তি ফিঃ", "ভর্তি ফি", "সদস্য ভর্তি ফিঃ"]) + sumByAliases(db.members, ["admission_fee", "সদস্য ভর্তি ফিঃ", "সদস্য ভর্তি ফি", "ভর্তি ফিঃ"]);
       const totalAnnivFee = sumByAliases(db.bank, ["anniversary_fee", "বর্ষপূর্তি অনুষ্ঠান ফিঃ", "বর্ষপূর্তি অনুষ্ঠান ফি"]) + sumByAliases(db.members, ["anniversary_fee", "অনুষ্ঠান ফিঃ", "অনুষ্ঠান ফি", "বর্ষপূর্তি অনুষ্ঠান ফিঃ"]);
