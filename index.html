@@ -35,7 +35,7 @@
     body {
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 140px;
+      padding-bottom: 105px;
       line-height: 1.45;
     }
 
@@ -581,7 +581,7 @@
 
     .bottom-nav {
       position: fixed;
-      bottom: 54px;
+      bottom: 16px;
       left: 12px;
       right: 12px;
       height: 68px;
@@ -1392,9 +1392,13 @@
           <div class="tile-icon">✅</div>
           <div class="tile-title">ভর্তি আবেদন স্ট্যাটাস</div>
         </div>
-        <div class="service-tile" onclick="requestProtectedViewAccess('loan-dashboard', 'লোন ড্যাশবোর্ড')">
-          <div class="tile-icon">📊</div>
-          <div class="tile-title">লোন ড্যাশবোর্ড</div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('loan-dashboard', 'লোন ড্যাশবোর্ড')" style="background:#fff7ed; border-color:#fed7aa;">
+          <div class="tile-icon"><span style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#f97316;color:#ffffff;font-size:19px;">📈</span></div>
+          <div class="tile-title" style="color:#9a3412;">লোন ড্যাশবোর্ড</div>
+        </div>
+        <div class="service-tile" onclick="requestProtectedViewAccess('member-statement', 'মেম্বার স্টেটমেন্ট')">
+          <div class="tile-icon">📄</div>
+          <div class="tile-title">মেম্বার স্টেটমেন্ট</div>
         </div>
         <div class="service-tile" onclick="requestTrackerAdminAccess()">
           <div class="tile-icon">🕵️</div>
@@ -1513,6 +1517,24 @@
             <div class="dash-metric-value plain" id="loanDashTotalDue">০</div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="view-member-statement" class="view-section">
+      <div class="sub-page-bar">
+        <div class="sub-page-left">
+          <button type="button" class="back-home-btn" onclick="switchView('home')">← হোম</button>
+          <div class="sub-page-title">মেম্বার স্টেটমেন্ট</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="info-banner">সদস্যের নাম অথবা সদস্য আইডি লিখে সার্চ করলে সম্পূর্ণ জমার স্টেটমেন্ট দেখা যাবে এবং এক ক্লিকে ডাউনলোড করা যাবে।</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <input type="text" id="memberStatementSearchInput" placeholder="সদস্য আইডি বা সদস্যের নাম লিখুন..." oninput="renderMemberStatementView()" style="flex:1 1 200px;" />
+          <button type="button" class="btn-secondary" onclick="clearMemberStatementSearch()">রিসেট</button>
+          <button type="button" class="btn-success" onclick="downloadMemberStatementFile()">⬇️ ডাউনলোড</button>
+        </div>
+        <div id="memberStatementResultBox"></div>
       </div>
     </section>
 
@@ -2452,6 +2474,7 @@
       admissionApps: [],
       loanLogs: [],
       admissionLogs: [],
+      memberStatementLogs: [],
       notifications: [],
       activity: []
     };
@@ -3040,7 +3063,7 @@
       window.__cfcToastTimer = setTimeout(() => box.classList.remove("show"), 3200);
     }
 
-    const PROTECTED_VIEWS = ["members", "loans", "committee", "bank", "expenses", "loan-status", "admission-status", "dashboard", "loan-dashboard"];
+    const PROTECTED_VIEWS = ["members", "loans", "committee", "bank", "expenses", "loan-status", "admission-status", "dashboard", "loan-dashboard", "member-statement"];
     let isMemberSessionUnlocked = false;
     let pendingProtectedTargetView = null;
     let pendingProtectedCallback = null;
@@ -3544,6 +3567,7 @@
       } else if (sheetKey === "expenses") {
         pushAppNotification("খরচের বিবরণ", `খরচ এন্ট্রি (${record.date || "আজ"})`, `সংগঠনের খরচ: ${record.org_expense || "0"} • বর্ষপূর্তি খরচ: ${record.anniversary_expense || "0"}`, "all");
       } else if (sheetKey === "members") {
+        recordMemberStatementEntry(record, editIdx !== null ? "আপডেট / কিস্তি জমা" : "নতুন সদস্য এন্ট্রি");
         pushAppNotification("সদস্য তালিকা", `${editIdx !== null ? "সদস্য আপডেট" : "নতুন সদস্য যুক্ত"}: ${record.name || "সদস্য"}`, `আইডি: ${record.member_id || "-"} • জমা: ${record.total_deposit || record.deposit_amount || "0"} • বাকি: ${record.due_amount || "0"}`, "all");
       } else if (sheetKey === "loans") {
         pushAppNotification("লোন তালিকা", `${editIdx !== null ? "লোন আপডেট" : "নতুন লোন যুক্ত"}: ${record.borrower_name || "লোন গ্রহিতা"}`, `আইডি: ${record.loan_id || "-"} • লোন: ${record.loan_amount || "0"} • বাকি: ${record.due || "0"}`, "all");
@@ -4271,6 +4295,219 @@
       setTxt("loanDashTotalPaid", fmtNum(loanTotalPaid));
       setTxt("loanDashRemaining", fmtNum(loanRemainingAmt));
       setTxt("loanDashTotalDue", fmtNum(loanTotalDue));
+      if (typeof renderMemberStatementView === "function") {
+        renderMemberStatementView();
+      }
+    }
+
+    function recordMemberStatementEntry(memberRec, actionNote) {
+      if (!memberRec || typeof memberRec !== "object") return;
+      if (!Array.isArray(db.memberStatementLogs)) db.memberStatementLogs = [];
+      const depDate = String(memberRec.deposit_date || "").trim() || new Date().toLocaleDateString("bn-BD");
+      const entryObj = {
+        id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        member_id: String(memberRec.member_id || "").trim(),
+        name: String(memberRec.name || "").trim(),
+        deposit_date: depDate,
+        monthly_deposit: String(memberRec.monthly_deposit || "").trim(),
+        deposit_amount: String(memberRec.deposit_amount || "").trim(),
+        total_deposit: String(memberRec.total_deposit || "").trim(),
+        due_amount: String(memberRec.due_amount || "").trim(),
+        advance_deposit: String(memberRec.advance_deposit || "").trim(),
+        special_collection: String(memberRec.special_collection || "").trim(),
+        admission_fee: String(memberRec.admission_fee || "").trim(),
+        anniversary_fee: String(memberRec.anniversary_fee || "").trim(),
+        fine: String(memberRec.fine || "").trim(),
+        note: actionNote || "জমা এন্ট্রি",
+        saved_at: new Date().toLocaleString("bn-BD")
+      };
+      db.memberStatementLogs.unshift(entryObj);
+    }
+
+    function clearMemberStatementSearch() {
+      const inp = document.getElementById("memberStatementSearchInput");
+      if (inp) inp.value = "";
+      renderMemberStatementView();
+    }
+
+    function getFilteredMemberStatementData() {
+      const inp = document.getElementById("memberStatementSearchInput");
+      const rawQ = inp ? inp.value.trim() : "";
+      const normQ = normalizeDigits(rawQ).toLowerCase();
+      const membersList = Array.isArray(db.members) ? db.members : [];
+      const logsList = Array.isArray(db.memberStatementLogs) ? db.memberStatementLogs : [];
+
+      if (!normQ) {
+        return { query: "", matchedMembers: membersList, matchedLogs: logsList };
+      }
+
+      const matchedMembers = membersList.filter((m) => {
+        if (!m) return false;
+        const mid = normalizeDigits(String(m.member_id || "")).toLowerCase();
+        const mname = String(m.name || "").trim().toLowerCase();
+        return mid.includes(normQ) || mname.includes(normQ);
+      });
+
+      const matchedIds = new Set(
+        matchedMembers.map((m) => normalizeDigits(String(m.member_id || "")).toLowerCase()).filter(Boolean)
+      );
+      const matchedNames = new Set(
+        matchedMembers.map((m) => String(m.name || "").trim().toLowerCase()).filter(Boolean)
+      );
+
+      const matchedLogs = logsList.filter((lg) => {
+        if (!lg) return false;
+        const lid = normalizeDigits(String(lg.member_id || "")).toLowerCase();
+        const lname = String(lg.name || "").trim().toLowerCase();
+        return (
+          lid.includes(normQ) ||
+          lname.includes(normQ) ||
+          (lid && matchedIds.has(lid)) ||
+          (lname && matchedNames.has(lname))
+        );
+      });
+
+      return { query: rawQ, matchedMembers, matchedLogs };
+    }
+
+    function renderMemberStatementView() {
+      const box = document.getElementById("memberStatementResultBox");
+      if (!box) return;
+      const { query, matchedMembers, matchedLogs } = getFilteredMemberStatementData();
+
+      if (!query) {
+        box.innerHTML = `<div style="padding:14px; text-align:center; color:var(--muted); font-size:13px; background:#f8fbff; border:1px dashed #cbd8e8; border-radius:12px;">উপরের সার্চ বক্সে <strong>সদস্য আইডি</strong> অথবা <strong>সদস্যের নাম</strong> লিখুন। মোট সদস্য: ${(db.members || []).length} জন।</div>`;
+        return;
+      }
+
+      if (!matchedMembers.length && !matchedLogs.length) {
+        box.innerHTML = `<div style="padding:14px; text-align:center; color:var(--danger); font-size:13px; background:#fff5f7; border:1px solid #f0b8c2; border-radius:12px;">"${query}" নামে বা আইডিতে কোনো সদস্য পাওয়া যায়নি।</div>`;
+        return;
+      }
+
+      const summaryCardsHtml = matchedMembers
+        .map((m) => {
+          const avatarHtml = m.photo
+            ? `<img src="${m.photo}" alt="" style="width:52px;height:58px;border-radius:8px;object-fit:cover;border:1px solid #cbd8e8;flex-shrink:0;" />`
+            : `<div class="member-row-avatar">${(m.name || "স").slice(0, 2)}</div>`;
+          return `
+          <div style="background:#f8fbff; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+              ${avatarHtml}
+              <div>
+                <div style="font-size:12.5px; font-weight:700; color:var(--primary);">🪪 সদস্য আইডি: ${m.member_id || "-"}</div>
+                <div style="font-size:15.5px; font-weight:800; color:var(--primary-dark);">👤 ${m.name || "নাম নেই"}</div>
+                <div style="font-size:12px; color:var(--muted);">মোবাইল: ${m.phone || "-"} • ভর্তি তারিখ: ${m.admission_date || "-"}</div>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; font-size:12.5px;">
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>মোট জমা:</strong> <span style="color:var(--accent); font-weight:700;">${m.total_deposit || "০"}</span></div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>বাকি:</strong> <span style="color:var(--danger); font-weight:700;">${m.due_amount || "০"}</span></div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>মাসিক জমা:</strong> ${m.monthly_deposit || "-"}</div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>সর্বশেষ জমার তারিখ:</strong> ${m.deposit_date || "-"}</div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>অগ্রিম জমা:</strong> ${m.advance_deposit || "০"}</div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>স্পেশাল কালেকশন:</strong> ${m.special_collection || "০"}</div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>ভর্তি ফিঃ:</strong> ${m.admission_fee || "০"}</div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>অনুষ্ঠান ফিঃ:</strong> ${m.anniversary_fee || "০"}</div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>জরিমানা:</strong> ${m.fine || "০"}</div>
+              <div style="background:#fff; padding:7px 9px; border-radius:8px; border:1px solid #e2ebf5;"><strong>মাসের সংখ্যা:</strong> ${m.month_count || "-"}</div>
+            </div>
+          </div>`;
+        })
+        .join("");
+
+      const allHistoryRows = [];
+      matchedLogs.forEach((lg) => {
+        allHistoryRows.push({
+          member_id: lg.member_id || "-",
+          name: lg.name || "-",
+          deposit_date: lg.deposit_date || "-",
+          deposit_amount: lg.deposit_amount || lg.monthly_deposit || "-",
+          total_deposit: lg.total_deposit || "-",
+          due_amount: lg.due_amount || "০"
+        });
+      });
+
+      if (!allHistoryRows.length && matchedMembers.length) {
+        matchedMembers.forEach((m) => {
+          allHistoryRows.push({
+            member_id: m.member_id || "-",
+            name: m.name || "-",
+            deposit_date: m.deposit_date || m.admission_date || "-",
+            deposit_amount: m.deposit_amount || m.monthly_deposit || "-",
+            total_deposit: m.total_deposit || "০",
+            due_amount: m.due_amount || "০"
+          });
+        });
+      }
+
+      const tableRowsHtml = allHistoryRows
+        .map(
+          (r, i) => `
+          <tr>
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${i + 1}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.member_id}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.name}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3; font-weight:700; color:var(--primary-dark);">${r.deposit_date}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.deposit_amount}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--accent); font-weight:700;">${r.total_deposit}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--danger); font-weight:700;">${r.due_amount}</td>
+          </tr>`
+        )
+        .join("");
+
+      box.innerHTML = `
+        ${summaryCardsHtml}
+        <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin:10px 0 6px;">📅 মাসওয়ারি জমার তারিখ ও স্টেটমেন্ট তালিকা</div>
+        <div style="overflow-x:auto; border:1px solid #dce7f3; border-radius:10px;">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px; background:#fff;">
+            <thead>
+              <tr style="background:#eef5ff; color:var(--primary-dark);">
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">ক্রমিক</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">সদস্য আইডি</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">সদস্য নাম</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">জমার তারিখ</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">জমার পরিমাণ</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">মোট জমা</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">বাকি</th>
+              </tr>
+            </thead>
+            <tbody>${tableRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function downloadMemberStatementFile() {
+      const { query, matchedMembers } = getFilteredMemberStatementData();
+      if (!query || !matchedMembers.length) {
+        showToast("আগে সদস্য আইডি বা নাম দিয়ে সার্চ করুন");
+        return;
+      }
+      const box = document.getElementById("memberStatementResultBox");
+      if (!box) return;
+      const first = matchedMembers[0];
+      const printDate = new Date().toLocaleString("bn-BD");
+      const docHtml = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>মেম্বার স্টেটমেন্ট - ${first.member_id || first.name || ""}</title>
+      <style>body{font-family:"Hind Siliguri","Noto Sans Bengali",Arial,sans-serif;padding:20px;color:#1e293b;line-height:1.45}
+      h2{margin:0 0 4px;color:#093256;font-size:19px}p{margin:0 0 14px;color:#64748b;font-size:12.5px}
+      table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #cbd5e1;padding:7px 8px;text-align:left;font-size:12.5px}
+      th{background:#eef5ff;color:#093256}</style></head>
+      <body><h2>কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল (CFC)</h2>
+      <p>মেম্বার স্টেটমেন্ট • ডাউনলোডের সময়: ${printDate}</p>
+      ${box.innerHTML}</body></html>`;
+
+      const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeId = String(first.member_id || first.name || "member").replace(/[^a-zA-Z0-9_-]/g, "_");
+      a.href = url;
+      a.download = `CFC-Statement-${safeId}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("মেম্বার স্টেটমেন্ট ডাউনলোড হয়েছে");
     }
 
     loadDB();
@@ -4326,6 +4563,12 @@
       const LOCAL_HTML_VERSION = "1.0";
       const LOCAL_VER_KEY = "cfc_installed_html_version_v1";
       let __latestRemoteVersion = null;
+      let __remoteUpdateUrl = "";
+
+      function isLocalContentOrFileUrl() {
+        const proto = String((window.location && window.location.protocol) || "").toLowerCase();
+        return proto === "content:" || proto === "file:";
+      }
 
       function getCurrentTrackedVersion() {
         try {
@@ -4362,12 +4605,28 @@
           }
         } catch (e) {}
 
+        if (isLocalContentOrFileUrl()) {
+          window.dismissCfcAutoUpdateModal();
+          if (__remoteUpdateUrl) {
+            window.location.href = __remoteUpdateUrl;
+            return;
+          }
+          if (typeof loadFromSheetDB === "function") {
+            await loadFromSheetDB(true);
+          }
+          if (typeof showToast === "function") {
+            showToast("সর্বশেষ ডাটা ও ভার্সন আপডেট হয়েছে");
+          }
+          return;
+        }
+
         const url = new URL(window.location.href);
         url.searchParams.set("v", String(__latestRemoteVersion || Date.now()));
         window.location.replace(url.toString());
       };
 
       async function checkRemoteAppVersion() {
+        if (isLocalContentOrFileUrl()) return;
         const baseUrl = (typeof FIREBASE_DB_URL === "string" ? FIREBASE_DB_URL : "").replace(/\/+$/, "");
         if (!baseUrl) return;
         try {
@@ -4381,6 +4640,7 @@
 
           if (remoteVer && remoteVer !== currentVer) {
             __latestRemoteVersion = remoteVer;
+            __remoteUpdateUrl = cfg.update_url ? String(cfg.update_url).trim() : "";
             const msgEl = document.getElementById("cfcAutoUpdateMsg");
             if (msgEl && cfg.message) {
               msgEl.innerText = String(cfg.message);
@@ -4392,8 +4652,10 @@
       }
 
       window.addEventListener("load", () => {
-        setTimeout(checkRemoteAppVersion, 1200);
-        setInterval(checkRemoteAppVersion, 30000);
+        if (!isLocalContentOrFileUrl()) {
+          setTimeout(checkRemoteAppVersion, 1200);
+          setInterval(checkRemoteAppVersion, 30000);
+        }
       });
     })();
   </script>
