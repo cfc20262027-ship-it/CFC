@@ -4561,11 +4561,13 @@
       if (!memberRec || typeof memberRec !== "object") return;
       if (!Array.isArray(db.memberStatementLogs)) db.memberStatementLogs = [];
       const depDate = String(memberRec.deposit_date || "").trim() || new Date().toLocaleDateString("bn-BD");
+      const monthCountVal = String(memberRec.month_count || "").trim();
       const entryObj = {
         id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         member_id: String(memberRec.member_id || "").trim(),
         name: String(memberRec.name || "").trim(),
         deposit_date: depDate,
+        month_count: monthCountVal,
         monthly_deposit: String(memberRec.monthly_deposit || "").trim(),
         deposit_amount: String(memberRec.deposit_amount || "").trim(),
         total_deposit: String(memberRec.total_deposit || "").trim(),
@@ -4679,6 +4681,7 @@
           member_id: lg.member_id || "-",
           name: lg.name || "-",
           deposit_date: lg.deposit_date || "-",
+          month_count: lg.month_count || "-",
           deposit_amount: lg.deposit_amount || lg.monthly_deposit || "-",
           total_deposit: lg.total_deposit || "-",
           due_amount: lg.due_amount || "০"
@@ -4691,6 +4694,7 @@
             member_id: m.member_id || "-",
             name: m.name || "-",
             deposit_date: m.deposit_date || m.admission_date || "-",
+            month_count: m.month_count || "-",
             deposit_amount: m.deposit_amount || m.monthly_deposit || "-",
             total_deposit: m.total_deposit || "০",
             due_amount: m.due_amount || "০"
@@ -4706,6 +4710,7 @@
             <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.member_id}</td>
             <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.name}</td>
             <td style="padding:7px 8px; border:1px solid #dce7f3; font-weight:700; color:var(--primary-dark);">${r.deposit_date}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.month_count}</td>
             <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.deposit_amount}</td>
             <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--accent); font-weight:700;">${r.total_deposit}</td>
             <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--danger); font-weight:700;">${r.due_amount}</td>
@@ -4724,8 +4729,9 @@
                 <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">সদস্য আইডি</th>
                 <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">সদস্য নাম</th>
                 <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">জমার তারিখ</th>
-                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">জমার পরিমাণ</th>
-                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">মোট জমা</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">মাসের সংখ্যা</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">টাকা / জমার পরিমাণ</th>
+                <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">মোট টাকা / মোট জমা</th>
                 <th style="padding:8px; border:1px solid #dce7f3; text-align:left;">বাকি</th>
               </tr>
             </thead>
