@@ -2501,6 +2501,12 @@
       activity: []
     };
 
+    let __cfcLastLocalMutationAt = 0;
+
+    function markLocalMutation() {
+      __cfcLastLocalMutationAt = Date.now();
+    }
+
     const ACTIVITY_DEVICE_KEY = "cfc_device_tracker_id_v1";
     let __cfcCurrentUserLabel = "অতিথি / অজানা";
     let __cfcCurrentUserRole = "guest";
@@ -2929,6 +2935,9 @@
           Object.keys(db).forEach((k) => {
             if (Array.isArray(parsed[k])) db[k] = parsed[k];
           });
+          if (typeof parsed.__lastUpdatedAt === "number") {
+            __cfcLastLocalMutationAt = Math.max(__cfcLastLocalMutationAt, parsed.__lastUpdatedAt);
+          }
           return;
         }
       } catch (e) {}
@@ -2940,10 +2949,11 @@
     }
 
     function saveDB() {
-      memoryFallbackDB = JSON.parse(JSON.stringify(db));
+      const payload = Object.assign({}, db, { __lastUpdatedAt: __cfcLastLocalMutationAt || Date.now() });
+      memoryFallbackDB = JSON.parse(JSON.stringify(payload));
       try {
         if (window.localStorage) {
-          window.localStorage.setItem(DB_KEY, JSON.stringify(db));
+          window.localStorage.setItem(DB_KEY, JSON.stringify(payload));
         }
       } catch (e) {}
     }
@@ -2953,12 +2963,16 @@
     async function writeSharedStateToCloud(reasonLabel) {
       const baseUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
       if (!baseUrl) return false;
+      const pushTs = Date.now();
+      __cfcLastLocalMutationAt = Math.max(__cfcLastLocalMutationAt, pushTs);
+      saveDB();
       try {
         const res = await fetch(`${baseUrl}/cfc_db.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            updatedAt: new Date().toISOString(),
+            updatedAt: new Date(pushTs).toISOString(),
+            updatedAtMs: pushTs,
             reason: reasonLabel || "update",
             db: db
           })
@@ -2970,16 +2984,22 @@
     }
 
     async function syncRecordToSheetDB(sheetKey, record, actionType) {
+      markLocalMutation();
+      saveDB();
+      renderAll();
       const sheetTitle = SHEET_NAME_MAP[sheetKey] || sheetKey;
       const ok = await writeSharedStateToCloud(`${sheetTitle}:${actionType || "add"}`);
       if (ok) {
-        showToast(`${sheetTitle} Firebase-এ সেভ হয়েছে`);
+        showToast(`${sheetTitle} Firebase-এ সেভ হয়েছে ও মোট হিসাব আপডেট হয়েছে`);
       } else {
-        showToast(`${sheetTitle} ফোনে সেভ হয়েছে (ইন্টারনেট চেক করুন)`);
+        showToast(`${sheetTitle} ফোনে সেভ ও মোট হিসাব আপডেট হয়েছে`);
       }
     }
 
     async function deleteRecordFromSheetDB(sheetKey, record) {
+      markLocalMutation();
+      saveDB();
+      renderAll();
       await writeSharedStateToCloud(`${sheetKey}:delete`);
     }
 
@@ -3019,16 +3039,32 @@
         const json = await res.json();
         if (!json || typeof json !== "object") return;
         const remoteDb = (json.db && typeof json.db === "object") ? json.db : json;
+        const remoteMs = typeof json.updatedAtMs === "number"
+          ? json.updatedAtMs
+          : (json.updatedAt ? Date.parse(json.updatedAt) || 0 : 0);
+
+        const hasFreshLocalMutation = (__cfcLastLocalMutationAt > 0) && (!remoteMs || (__cfcLastLocalMutationAt - remoteMs > 2000));
         let changed = false;
 
-        Object.keys(db).forEach((k) => {
-          if (k === "notifications" || k === "activity") return;
-          const arr = normalizeFirebaseArray(remoteDb[k]);
-          if (arr !== null) {
-            db[k] = arr;
-            changed = true;
-          }
-        });
+        if (!hasFreshLocalMutation) {
+          Object.keys(db).forEach((k) => {
+            if (k === "notifications" || k === "activity") return;
+            const arr = normalizeFirebaseArray(remoteDb[k]);
+            if (arr !== null) {
+              db[k] = arr;
+              changed = true;
+            }
+          });
+        } else if (remoteMs && remoteMs >= __cfcLastLocalMutationAt) {
+          Object.keys(db).forEach((k) => {
+            if (k === "notifications" || k === "activity") return;
+            const arr = normalizeFirebaseArray(remoteDb[k]);
+            if (arr !== null) {
+              db[k] = arr;
+              changed = true;
+            }
+          });
+        }
 
         const remoteActivity = normalizeFirebaseArray(remoteDb.activity) || [];
         if (remoteActivity.length > 0 || (Array.isArray(db.activity) && db.activity.length > 0)) {
@@ -3347,6 +3383,7 @@
       }
 
       db.members[targetIdx].member_password = newPin;
+      markLocalMutation();
       saveDB();
       closeMemberPinChangeModal();
       syncRecordToSheetDB("members", db.members[targetIdx], "update");
@@ -3599,6 +3636,8 @@
         showToast(`${schema.title}-এ পাঠানো হচ্ছে...`);
       }
 
+      markLocalMutation();
+
       if (sheetKey === "loanApps") {
         appendWorkLog("loan", record, editIdx !== null ? "লোন তথ্য এডিট" : "নতুন লোন আবেদন (পেন্ডিং)");
         pushAppNotification("লোনের আবেদন", `লোনের আবেদন: ${record.applicant_name || "আবেদনকারী"}`, `পরিমাণ: ${record.loan_bdt || "-"} • আইডি: ${record.app_id || "-"}`, "all");
@@ -3628,6 +3667,7 @@
       if (!requireAdminAccess()) return;
       const removed = db[sheetKey][idx];
       db[sheetKey].splice(idx, 1);
+      markLocalMutation();
       saveDB();
       renderAll();
       showToast("এন্ট্রি মুছে ফেলা হয়েছে");
@@ -4012,6 +4052,7 @@
         `আইডি: ${item.app_id || "-"} • নতুন স্ট্যাটাস: ${newStatus}`,
         "all"
       );
+      markLocalMutation();
       saveDB();
       renderAll();
       syncRecordToSheetDB(listKey, item, "update");
@@ -4214,6 +4255,7 @@
         record.status = "পেন্ডিং";
       }
       db[sheetKey].unshift(record);
+      markLocalMutation();
       appendWorkLog(sheetKey === "loanApps" ? "loan" : "admission", record, "নতুন আবেদন (পেন্ডিং)");
       if (sheetKey === "loanApps") {
         pushAppNotification("লোনের আবেদন", `লোনের আবেদন: ${record.applicant_name || "আবেদনকারী"}`, `পরিমাণ: ${record.loan_bdt || "-"} • আইডি: ${record.app_id || "-"}`, "all");
