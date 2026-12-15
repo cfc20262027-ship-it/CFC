@@ -5027,6 +5027,7 @@
         const sliceHpx = Math.floor((pageH - margin * 2) * pxPerPt);
         let y = 0;
         let pageIdx = 0;
+        const pagesPreview = [];
         while (y < canvas.height) {
           const h = Math.min(sliceHpx, canvas.height - y);
           const part = document.createElement("canvas");
@@ -5037,11 +5038,13 @@
           ctx.fillRect(0, 0, part.width, part.height);
           ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
           if (pageIdx > 0) pdf.addPage();
-          pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, imgW, h / pxPerPt);
+          const pageData = part.toDataURL("image/jpeg", 0.92);
+          pagesPreview.push(pageData);
+          pdf.addImage(pageData, "JPEG", margin, margin, imgW, h / pxPerPt);
           y += h;
           pageIdx++;
         }
-        return pdf.output("blob");
+        return { blob: pdf.output("blob"), pages: pagesPreview };
       } finally {
         if (holder.parentNode) holder.parentNode.removeChild(holder);
       }
@@ -5096,19 +5099,63 @@
       return "blob";
     }
 
+    function cfcChromeIntentUrl() {
+      try {
+        const proto = String(window.location.protocol || "").replace(":", "").toLowerCase();
+        if (proto !== "http" && proto !== "https") return "";
+        return "intent://" + window.location.host + window.location.pathname + window.location.search +
+          "#Intent;scheme=" + proto + ";package=com.android.chrome;end";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function cfcClosePdfPanel() {
+      const el = document.getElementById("cfcPdfPanel");
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    }
+
+    function cfcShowPdfPanel(reportTitle, blob, fileName, pages) {
+      cfcClosePdfPanel();
+      const chromeUrl = cfcChromeIntentUrl();
+      const wrap = document.createElement("div");
+      wrap.id = "cfcPdfPanel";
+      wrap.style.cssText = "position:fixed;inset:0;z-index:9000;background:rgba(9,50,86,0.72);display:flex;align-items:flex-end;justify-content:center;";
+      const box = document.createElement("div");
+      box.style.cssText = "background:#fff;width:100%;max-width:560px;max-height:92vh;border-radius:18px 18px 0 0;padding:16px 14px 18px;overflow-y:auto;box-shadow:0 -8px 28px rgba(0,0,0,0.25);";
+      box.innerHTML =
+        '<div style="font-size:16px;font-weight:800;color:#093256;margin-bottom:4px;">✅ ' + reportTitle + ' PDF তৈরি হয়েছে</div>' +
+        '<div style="font-size:12.5px;color:#475569;margin-bottom:12px;line-height:1.5;">ফাইল: ' + fileName + '<br/>ডাউনলোড শুরু না হলে নিচের বাটন ব্যবহার করুন। সেভ না হলে "Chrome-এ খুলুন" চাপুন।</div>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">' +
+          '<button type="button" id="cfcPdfBtnSave" style="background:#107c41;color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:800;">⬇️ PDF সেভ / শেয়ার করুন</button>' +
+          (chromeUrl ? '<a id="cfcPdfBtnChrome" href="' + chromeUrl + '" style="display:block;text-align:center;text-decoration:none;background:#0f4c81;color:#fff;border-radius:10px;padding:12px;font-size:14px;font-weight:800;">🌐 Chrome-এ খুলুন (সেখানে ডাউনলোড হবে)</a>' : '') +
+          '<button type="button" id="cfcPdfBtnClose" style="background:#eef2f6;color:#1e293b;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:700;">বন্ধ করুন</button>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:6px;">প্রিভিউ (ছবি চেপে ধরে সেভ করা যায় বা স্ক্রিনশট নিন):</div>' +
+        (pages || []).map((d) => '<img src="' + d + '" alt="" style="width:100%;border:1px solid #cbd8e8;border-radius:8px;margin-bottom:8px;display:block;" />').join("");
+      wrap.appendChild(box);
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) cfcClosePdfPanel(); });
+      document.body.appendChild(wrap);
+      document.getElementById("cfcPdfBtnClose").addEventListener("click", cfcClosePdfPanel);
+      document.getElementById("cfcPdfBtnSave").addEventListener("click", async () => {
+        const how = await cfcDeliverPdfBlob(blob, fileName);
+        if (how === "share") showToast("সেভ/শেয়ার মেনু খোলা হয়েছে");
+        else if (how !== "cancelled") showToast("ডাউনলোডের অনুরোধ পাঠানো হয়েছে। ফাইল না পেলে Chrome-এ খুলুন");
+      });
+    }
+
     async function openStatementPdfOrFallback(reportTitle, subTitle, bodyHtml, filePrefix, safeSlug) {
       const fileName = `${filePrefix}-${safeSlug}.pdf`;
       showToast("PDF তৈরি হচ্ছে, একটু অপেক্ষা করুন...");
       try {
-        const blob = await cfcBuildPdfBlob(reportTitle, subTitle, bodyHtml);
-        const how = await cfcDeliverPdfBlob(blob, fileName);
-        if (how === "cancelled") {
-          showToast("শেয়ার/সেভ বাতিল করা হয়েছে");
-        } else if (how === "share") {
-          showToast(`${reportTitle} PDF তৈরি হয়েছে — সেভ বা শেয়ার করুন`);
-        } else {
-          showToast(`${reportTitle} PDF ডাউনলোড হচ্ছে`);
+        const res = await cfcBuildPdfBlob(reportTitle, subTitle, bodyHtml);
+        const how = await cfcDeliverPdfBlob(res.blob, fileName);
+        if (how === "share" || how === "cancelled") {
+          showToast(how === "share" ? `${reportTitle} PDF সেভ/শেয়ার মেনু খোলা হয়েছে` : "শেয়ার/সেভ বাতিল করা হয়েছে");
+          return;
         }
+        cfcShowPdfPanel(reportTitle, res.blob, fileName, res.pages);
+        showToast("PDF তৈরি হয়েছে। ডাউনলোড না হলে নিচের অপশন ব্যবহার করুন");
       } catch (err) {
         showToast("PDF তৈরি করা যায়নি। ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন");
       }
