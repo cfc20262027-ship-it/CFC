@@ -3008,6 +3008,10 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function isAdminSessionUnlocked() {
+      return Boolean(isAdmin || isTrackerSectionUnlocked);
+    }
+
     function renderActivityTracker() {
       syncTrackerGateVisibility();
       if (!isAdmin && !isTrackerSectionUnlocked) {
