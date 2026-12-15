@@ -1896,22 +1896,108 @@
   <script>
     const MEMBER_ACCESS_PASS = "";
     const ADMIN_PIN_STORAGE_KEY = "cfc_custom_admin_pin_v1";
-    let ADMIN_PASS = "CFC2026";
+    const ADMIN_PIN_HASH_KEY = "cfc_custom_admin_pin_hash_v1";
+    const DEFAULT_ADMIN_HASH = "9b9ca62d99c1f9f511e98886feec8f7384fe7bc3a2b0e6f5daaca3e35715f0b5";
+    let ADMIN_PASS_HASH = DEFAULT_ADMIN_HASH;
+
+    async function sha256Hex(str) {
+      const clean = String(str || "").trim();
+      if (!clean) return "";
+      try {
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+          const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
+          return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+      } catch (e) {}
+      let h1 = 0xdeadbeef ^ clean.length, h2 = 0x41c6ce57 ^ clean.length;
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return "fb_" + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+    }
+
+    async function verifyAdminPin(enteredPin) {
+      const raw = String(enteredPin || "").trim();
+      if (!raw) return false;
+      const norm = normalizeDigits(raw);
+      const hRaw = await sha256Hex(raw);
+      const hNorm = norm ? await sha256Hex(norm) : "";
+      return Boolean((hRaw && hRaw === ADMIN_PASS_HASH) || (hNorm && hNorm === ADMIN_PASS_HASH));
+    }
 
     function loadSavedAdminPin() {
       try {
-        const saved = window.localStorage ? window.localStorage.getItem(ADMIN_PIN_STORAGE_KEY) : null;
-        if (saved && String(saved).trim()) {
-          ADMIN_PASS = String(saved).trim();
+        if (window.localStorage) {
+          const savedHash = window.localStorage.getItem(ADMIN_PIN_HASH_KEY);
+          if (savedHash && String(savedHash).trim()) {
+            ADMIN_PASS_HASH = String(savedHash).trim();
+            return;
+          }
+          const legacyPlain = window.localStorage.getItem(ADMIN_PIN_STORAGE_KEY);
+          if (legacyPlain && String(legacyPlain).trim()) {
+            sha256Hex(String(legacyPlain).trim()).then((h) => {
+              if (h) {
+                ADMIN_PASS_HASH = h;
+                try {
+                  window.localStorage.setItem(ADMIN_PIN_HASH_KEY, h);
+                  window.localStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+                } catch (err) {}
+              }
+            });
+          }
         }
       } catch (e) {}
     }
 
-    function saveCustomAdminPin(newPin) {
-      ADMIN_PASS = String(newPin).trim();
+    async function saveCustomAdminPin(newPin) {
+      const clean = String(newPin || "").trim();
+      if (!clean) return false;
+      const newHash = await sha256Hex(clean);
+      if (!newHash) return false;
+      ADMIN_PASS_HASH = newHash;
       try {
         if (window.localStorage) {
-          window.localStorage.setItem(ADMIN_PIN_STORAGE_KEY, ADMIN_PASS);
+          window.localStorage.setItem(ADMIN_PIN_HASH_KEY, newHash);
+          window.localStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+        }
+      } catch (e) {}
+      try {
+        const baseUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+        if (baseUrl) {
+          await fetch(`${baseUrl}/app_security/admin_pin_hash.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              hash: newHash,
+              updatedAt: new Date().toISOString(),
+              updatedAtMs: Date.now()
+            })
+          });
+        }
+      } catch (e) {}
+      return true;
+    }
+
+    async function syncAdminPinFromCloud() {
+      try {
+        const baseUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+        if (!baseUrl) return;
+        const res = await fetch(`${baseUrl}/app_security/admin_pin_hash.json?t=${Date.now()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const cloudHash = data && typeof data === "object" ? String(data.hash || "").trim() : (typeof data === "string" ? data.trim() : "");
+        if (cloudHash && cloudHash !== ADMIN_PASS_HASH) {
+          ADMIN_PASS_HASH = cloudHash;
+          try {
+            if (window.localStorage) {
+              window.localStorage.setItem(ADMIN_PIN_HASH_KEY, cloudHash);
+              window.localStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+            }
+          } catch (e) {}
         }
       } catch (e) {}
     }
@@ -1920,9 +2006,46 @@
 
     const NOTIF_STORAGE_KEY = "cfc_app_notifications_v1";
     const NOTIF_CLEARED_AT_KEY = "cfc_app_notifications_cleared_at_v1";
+    const NOTIF_READ_IDS_KEY = "cfc_app_notifications_read_ids_v1";
     let __cfcSeenNotifIds = new Set();
     let __cfcBannerTimer = null;
     let __cfcInitializedNotifBaseline = false;
+
+    function getReadNotifIdSet() {
+      const set = new Set();
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem(NOTIF_READ_IDS_KEY) : null;
+        const arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr)) {
+          arr.forEach((id) => {
+            if (id !== undefined && id !== null && String(id).trim()) {
+              set.add(String(id).trim());
+            }
+          });
+        }
+      } catch (e) {}
+      return set;
+    }
+
+    function saveReadNotifIdSet(set) {
+      try {
+        if (window.localStorage) {
+          const arr = Array.from(set || []).slice(-500);
+          window.localStorage.setItem(NOTIF_READ_IDS_KEY, JSON.stringify(arr));
+        }
+      } catch (e) {}
+    }
+
+    function addReadNotifIds(ids) {
+      const set = getReadNotifIdSet();
+      (Array.isArray(ids) ? ids : [ids]).forEach((id) => {
+        if (id !== undefined && id !== null && String(id).trim()) {
+          set.add(String(id).trim());
+        }
+      });
+      saveReadNotifIdSet(set);
+      return set;
+    }
 
     function requestWebNotificationPermissionIfNeeded() {
       try {
@@ -2015,6 +2138,7 @@
     function mergeNotificationLists(listA, listB) {
       const map = new Map();
       const clearedAt = getNotifClearedAt();
+      const readSet = getReadNotifIdSet();
       const combined = [].concat(Array.isArray(listA) ? listA : [], Array.isArray(listB) ? listB : []);
       combined.forEach((n, idx) => {
         if (!n || typeof n !== "object") return;
@@ -2024,10 +2148,15 @@
           ? String(n.id)
           : `${n.tagLabel || ""}|${n.title || ""}|${n.message || ""}|${n.time || ""}|${idx}`;
         const existing = map.get(key);
+        const markedReadLocally = readSet.has(key) || (n.id && readSet.has(String(n.id))) || (existing && readSet.has(String(existing.id || "")));
         if (!existing) {
-          map.set(key, Object.assign({}, n, { id: n.id || key, createdAt: ts || (Date.now() - idx) }));
+          map.set(key, Object.assign({}, n, {
+            id: n.id || key,
+            createdAt: ts || (Date.now() - idx),
+            isRead: Boolean(markedReadLocally || n.isRead)
+          }));
         } else {
-          const mergedIsRead = Boolean(existing.isRead && n.isRead);
+          const mergedIsRead = Boolean(markedReadLocally || existing.isRead || n.isRead);
           map.set(
             key,
             Object.assign({}, existing, n, {
@@ -2102,12 +2231,17 @@
       const badge = document.getElementById("notifBellBadge");
       const listEl = document.getElementById("notifPanelList");
       if (!badge || !listEl) return;
-      const visible = getFilteredNotifsForSession();
+      const readSet = getReadNotifIdSet();
+      const visible = getFilteredNotifsForSession().map((n) => {
+        const isReadNow = Boolean(n.isRead || (n.id && readSet.has(String(n.id))));
+        return Object.assign({}, n, { isRead: isReadNow });
+      });
       const unread = visible.filter((n) => !n.isRead).length;
       if (unread > 0) {
         badge.innerText = unread > 99 ? "99+" : String(unread);
         badge.classList.remove("hidden");
       } else {
+        badge.innerText = "0";
         badge.classList.add("hidden");
       }
       if (!visible.length) {
@@ -2142,19 +2276,27 @@
     }
 
     function markSingleNotifRead(id) {
-      const list = readAppNotifications().map((n) => (n.id === id ? Object.assign({}, n, { isRead: true }) : n));
+      if (!id) return;
+      addReadNotifIds(id);
+      const list = readAppNotifications().map((n) => (String(n.id) === String(id) ? Object.assign({}, n, { isRead: true }) : n));
       writeAppNotifications(list, true);
       renderAppNotifications();
     }
 
     function markAllNotifsRead() {
-      const list = readAppNotifications().map((n) => Object.assign({}, n, { isRead: true }));
+      const currentList = readAppNotifications();
+      addReadNotifIds(currentList.map((n) => n && n.id).filter(Boolean));
+      const list = currentList.map((n) => Object.assign({}, n, { isRead: true }));
       writeAppNotifications(list, true);
       renderAppNotifications();
+      showToast("সব নোটিফিকেশন পঠিত মার্ক করা হয়েছে");
     }
 
     function clearAllNotifs() {
-      setNotifClearedAt(Date.now());
+      const nowTs = Date.now();
+      setNotifClearedAt(nowTs);
+      const currentList = readAppNotifications();
+      addReadNotifIds(currentList.map((n) => n && n.id).filter(Boolean));
       writeAppNotifications([], true);
       renderAppNotifications();
       showToast("সব নোটিফিকেশন মুছে ফেলা হয়েছে");
@@ -2262,7 +2404,7 @@
         .trim();
     }
 
-    function handleBkashLockLogin(e) {
+    async function handleBkashLockLogin(e) {
       e.preventDefault();
       const inp = document.getElementById("bkashLockPassInput");
       const err = document.getElementById("bkashLockErrorMsg");
@@ -2273,9 +2415,13 @@
       }
 
       const normEntered = normalizeDigits(entered);
-      const normAdmin = normalizeDigits(ADMIN_PASS);
+      let isAdmOk = await verifyAdminPin(entered);
+      if (!isAdmOk) {
+        await syncAdminPinFromCloud();
+        isAdmOk = await verifyAdminPin(entered);
+      }
 
-      if (entered === ADMIN_PASS || (normEntered && normAdmin && normEntered === normAdmin)) {
+      if (isAdmOk) {
         isAdmin = true;
         isMembersSectionUnlocked = true;
         isMemberSessionUnlocked = true;
@@ -2497,6 +2643,7 @@
       loanLogs: [],
       admissionLogs: [],
       memberStatementLogs: [],
+      loanStatementLogs: [],
       notifications: [],
       activity: []
     };
@@ -2816,13 +2963,15 @@
       if (err) err.innerText = "";
     }
 
-    function confirmTrackerAdminLogin() {
+    async function confirmTrackerAdminLogin() {
       const inp = document.getElementById("trackerAdminPassInput");
       const err = document.getElementById("trackerAdminErrorMsg");
       const val = inp ? inp.value.trim() : "";
-      const normVal = normalizeDigits(val);
-      const normAdm = normalizeDigits(ADMIN_PASS);
-      const isValidAdmin = Boolean(val && (val === ADMIN_PASS || (normVal && normAdm && normVal === normAdm)));
+      let isValidAdmin = await verifyAdminPin(val);
+      if (!isValidAdmin && val) {
+        await syncAdminPinFromCloud();
+        isValidAdmin = await verifyAdminPin(val);
+      }
 
       if (!isValidAdmin) {
         if (err) err.innerText = "শুধুমাত্র অ্যাডমিন পাসওয়ার্ড গ্রহণযোগ্য! এই পাসওয়ার্ড দিয়ে ট্র্যাকার খোলা যাবে না।";
@@ -2960,7 +3109,7 @@
 
     const FIREBASE_DB_URL = "https://cfc-apps-8a15a-default-rtdb.asia-southeast1.firebasedatabase.app";
 
-    const PROTECTED_DATA_KEYS = ["members", "loans", "committee", "bank", "loanApps", "expenses", "admissionApps", "loanLogs", "admissionLogs", "memberStatementLogs"];
+    const PROTECTED_DATA_KEYS = ["members", "loans", "committee", "bank", "loanApps", "expenses", "admissionApps", "loanLogs", "admissionLogs", "memberStatementLogs", "loanStatementLogs"];
     let __cfcHasEverLoadedRemoteDb = false;
 
     function cloneDbSafe(obj) {
@@ -2982,19 +3131,38 @@
         members: "member_id",
         loans: "loan_id",
         loanApps: "app_id",
-        admissionApps: "app_id"
+        admissionApps: "app_id",
+        memberStatementLogs: "id",
+        loanStatementLogs: "id"
       };
       const idKey = idFieldMap[key];
-      if (!idKey) {
-        return loc.length >= rem.length ? loc.slice() : rem.slice();
-      }
 
       const map = new Map();
       const order = [];
       const getItemKey = (item, fallbackIdx) => {
         if (!item || typeof item !== "object") return "__idx_" + fallbackIdx;
-        const rawId = normalizeDigits(String(item[idKey] || "")).trim().toLowerCase();
-        if (rawId) return "id:" + rawId;
+        if (idKey) {
+          const rawId = normalizeDigits(String(item[idKey] || "")).trim().toLowerCase();
+          if (rawId) return "id:" + rawId;
+        }
+        if (key === "loanLogs" || key === "admissionLogs") {
+          const fTxt = String(item.fullText || item.summary || "").trim().toLowerCase();
+          if (fTxt) return "log:" + fTxt;
+        }
+        if (key === "bank" || key === "expenses") {
+          const sig = [
+            item.date || "",
+            item.bank_deposit || item.org_expense || "",
+            item.bank_withdraw || item.anniversary_expense || "",
+            item.expense_note || item.service_charge_note || "",
+            item.entry_by || ""
+          ].join("|").trim().toLowerCase();
+          if (sig.replace(/\|/g, "")) return "row:" + sig;
+        }
+        if (key === "committee") {
+          const cSig = (String(item.name || "") + "|" + String(item.designation || "")).trim().toLowerCase();
+          if (cSig !== "|") return "com:" + cSig;
+        }
         const namePart = String(item.name || item.borrower_name || item.applicant_name || "").trim().toLowerCase();
         if (namePart) return "name:" + namePart;
         return "__idx_" + fallbackIdx;
@@ -3016,7 +3184,11 @@
         }
       });
 
-      return order.map((k) => map.get(k)).filter(Boolean);
+      const merged = order.map((k) => map.get(k)).filter(Boolean);
+      if (key === "memberStatementLogs" || key === "loanStatementLogs") {
+        merged.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      }
+      return merged;
     }
 
     async function fetchLatestRemoteSnapshot(baseUrl) {
@@ -3053,7 +3225,7 @@
             const remoteList = normalizeFirebaseArray(snap.remoteDb[k]) || [];
             if (!localList.length && remoteList.length) {
               safeDbToWrite[k] = remoteList.slice();
-            } else if (localList.length && remoteList.length && reasonLabel === "manual_sync" && snap.remoteMs > (__cfcLastLocalMutationAt - 5000)) {
+            } else if (localList.length && remoteList.length) {
               safeDbToWrite[k] = mergeProtectedSheetArray(localList, remoteList, k);
             }
           });
@@ -3202,16 +3374,35 @@
         let changed = false;
 
         __cfcHasEverLoadedRemoteDb = true;
+        const APPEND_ONLY_LOG_KEYS = ["loanLogs", "admissionLogs", "memberStatementLogs", "loanStatementLogs"];
         if (!hasFreshLocalMutation || (remoteMs && remoteMs >= __cfcLastLocalMutationAt)) {
           PROTECTED_DATA_KEYS.forEach((k) => {
             const arr = normalizeFirebaseArray(remoteDb[k]);
             if (arr !== null) {
               const currentLoc = Array.isArray(db[k]) ? db[k] : [];
-              if (arr.length > 0) {
+              if (APPEND_ONLY_LOG_KEYS.includes(k)) {
+                const mergedLogs = mergeProtectedSheetArray(currentLoc, arr, k);
+                if (mergedLogs.length !== currentLoc.length) {
+                  db[k] = mergedLogs;
+                  changed = true;
+                }
+              } else if (arr.length > 0) {
                 db[k] = arr;
                 changed = true;
               } else if (!currentLoc.length) {
                 db[k] = [];
+                changed = true;
+              }
+            }
+          });
+        } else {
+          APPEND_ONLY_LOG_KEYS.forEach((k) => {
+            const arr = normalizeFirebaseArray(remoteDb[k]);
+            if (arr && arr.length > 0) {
+              const currentLoc = Array.isArray(db[k]) ? db[k] : [];
+              const mergedLogs = mergeProtectedSheetArray(currentLoc, arr, k);
+              if (mergedLogs.length !== currentLoc.length) {
+                db[k] = mergedLogs;
                 changed = true;
               }
             }
@@ -3240,7 +3431,7 @@
           });
           __cfcInitializedNotifBaseline = true;
         } else {
-          const freshItems = mergedNotifs.filter((n) => n && n.id && !__cfcSeenNotifIds.has(String(n.id)));
+          const freshItems = mergedNotifs.filter((n) => n && n.id && !__cfcSeenNotifIds.has(String(n.id)) && !n.isRead);
           if (freshItems.length > 0) {
             brandNewRemoteNotif = freshItems[0];
             freshItems.forEach((n) => __cfcSeenNotifIds.add(String(n.id)));
@@ -3327,11 +3518,14 @@
       document.getElementById("adminModal").classList.remove("open");
     }
 
-    function confirmAdminLogin() {
+    async function confirmAdminLogin() {
       const val = document.getElementById("adminPassInput").value.trim();
-      const normVal = normalizeDigits(val);
-      const normAdm = normalizeDigits(ADMIN_PASS);
-      if (val === ADMIN_PASS || (normVal && normAdm && normVal === normAdm)) {
+      let isValidAdmin = await verifyAdminPin(val);
+      if (!isValidAdmin && val) {
+        await syncAdminPinFromCloud();
+        isValidAdmin = await verifyAdminPin(val);
+      }
+      if (isValidAdmin) {
         isAdmin = true;
         isMembersSectionUnlocked = true;
         isMemberSessionUnlocked = true;
@@ -3423,7 +3617,7 @@
       if (errBox) errBox.innerText = "";
     }
 
-    function handlePinChangeSubmit(e) {
+    async function handlePinChangeSubmit(e) {
       e.preventDefault();
       const oldPin = document.getElementById("pinChangeOldPin").value.trim();
       const newPin = document.getElementById("pinChangeNewPin").value.trim();
@@ -3435,9 +3629,11 @@
         showToast(msg);
       };
 
-      const normOld = normalizeDigits(oldPin);
-      const normCurrentAdmin = normalizeDigits(ADMIN_PASS);
-      const isOldValid = (oldPin === ADMIN_PASS) || (normOld && normCurrentAdmin && normOld === normCurrentAdmin);
+      let isOldValid = await verifyAdminPin(oldPin);
+      if (!isOldValid && oldPin) {
+        await syncAdminPinFromCloud();
+        isOldValid = await verifyAdminPin(oldPin);
+      }
 
       if (!isOldValid) {
         setErr("ওল্ড পিন সঠিক নয়");
@@ -3449,9 +3645,9 @@
         return;
       }
 
-      saveCustomAdminPin(newPin);
+      await saveCustomAdminPin(newPin);
       closePinChangeModal();
-      showToast("অ্যাডমিন পিন সফলভাবে পরিবর্তন হয়েছে");
+      showToast("অ্যাডমিন পিন সফলভাবে পরিবর্তন ও সেভ হয়েছে");
     }
 
     function openMemberPinChangeModal(ev) {
@@ -3542,7 +3738,7 @@
       showToast("সদস্যের পিন সফলভাবে পরিবর্তন হয়েছে");
     }
 
-    function confirmMemberProfilePass() {
+    async function confirmMemberProfilePass() {
       const entered = document.getElementById("memberPassInput").value.trim();
       if (!entered) {
         showToast("পাসওয়ার্ড লিখুন");
@@ -3550,8 +3746,11 @@
       }
 
       const normEntered = normalizeDigits(entered);
-      const normAdm = normalizeDigits(ADMIN_PASS);
-      const isAdminMatch = entered === ADMIN_PASS || (normEntered && normAdm && normEntered === normAdm);
+      let isAdminMatch = await verifyAdminPin(entered);
+      if (!isAdminMatch) {
+        await syncAdminPinFromCloud();
+        isAdminMatch = await verifyAdminPin(entered);
+      }
 
       const matchesMemberCredential = (enteredVal) => {
         const raw = String(enteredVal || "").trim();
@@ -3804,6 +4003,7 @@
         recordMemberStatementEntry(record, editIdx !== null ? "আপডেট / কিস্তি জমা" : "নতুন সদস্য এন্ট্রি");
         pushAppNotification("সদস্য তালিকা", `${editIdx !== null ? "সদস্য আপডেট" : "নতুন সদস্য যুক্ত"}: ${record.name || "সদস্য"}`, `আইডি: ${record.member_id || "-"} • জমা: ${record.total_deposit || record.deposit_amount || "0"} • বাকি: ${record.due_amount || "0"}`, "all");
       } else if (sheetKey === "loans") {
+        recordLoanStatementEntry(record, editIdx !== null ? "কিস্তি / লোন আপডেট" : "নতুন লোন এন্ট্রি");
         pushAppNotification("লোন তালিকা", `${editIdx !== null ? "লোন আপডেট" : "নতুন লোন যুক্ত"}: ${record.borrower_name || "লোন গ্রহিতা"}`, `আইডি: ${record.loan_id || "-"} • লোন: ${record.loan_amount || "0"} • বাকি: ${record.due || "0"}`, "all");
       } else if (sheetKey === "committee") {
         pushAppNotification("কমিটি তালিকা", `${editIdx !== null ? "কমিটি আপডেট" : "নতুন কমিটি যুক্ত"}: ${record.name || "সদস্য"}`, `পদবি: ${record.designation || "-"}`, "all");
@@ -4562,15 +4762,17 @@
       if (!Array.isArray(db.memberStatementLogs)) db.memberStatementLogs = [];
       const depDate = String(memberRec.deposit_date || "").trim() || new Date().toLocaleDateString("bn-BD");
       const monthCountVal = String(memberRec.month_count || "").trim();
+      const totalDepVal = String(memberRec.total_deposit || "").trim();
       const entryObj = {
         id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        createdAt: Date.now(),
         member_id: String(memberRec.member_id || "").trim(),
         name: String(memberRec.name || "").trim(),
         deposit_date: depDate,
         month_count: monthCountVal,
         monthly_deposit: String(memberRec.monthly_deposit || "").trim(),
         deposit_amount: String(memberRec.deposit_amount || "").trim(),
-        total_deposit: String(memberRec.total_deposit || "").trim(),
+        total_deposit: totalDepVal,
         due_amount: String(memberRec.due_amount || "").trim(),
         advance_deposit: String(memberRec.advance_deposit || "").trim(),
         special_collection: String(memberRec.special_collection || "").trim(),
@@ -4580,7 +4782,26 @@
         note: actionNote || "জমা এন্ট্রি",
         saved_at: new Date().toLocaleString("bn-BD")
       };
-      db.memberStatementLogs.unshift(entryObj);
+      db.memberStatementLogs.push(entryObj);
+    }
+
+    function recordLoanStatementEntry(loanRec, actionNote) {
+      if (!loanRec || typeof loanRec !== "object") return;
+      if (!Array.isArray(db.loanStatementLogs)) db.loanStatementLogs = [];
+      const repayDate = String(loanRec.loan_repay_date || "").trim() || new Date().toLocaleDateString("bn-BD");
+      const entryObj = {
+        id: "lst_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        createdAt: Date.now(),
+        loan_id: String(loanRec.loan_id || "").trim(),
+        borrower_name: String(loanRec.borrower_name || "").trim(),
+        loan_repay_date: repayDate,
+        loan_amount: String(loanRec.loan_amount || "").trim(),
+        paid: String(loanRec.paid || "").trim(),
+        due: String(loanRec.due || "").trim(),
+        note: actionNote || "লোন এন্ট্রি",
+        saved_at: new Date().toLocaleString("bn-BD")
+      };
+      db.loanStatementLogs.push(entryObj);
     }
 
     function clearMemberStatementSearch() {
@@ -4720,7 +4941,7 @@
 
       box.innerHTML = `
         ${summaryCardsHtml}
-        <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin:10px 0 6px;">📅 মাসওয়ারি জমার তারিখ ও স্টেটমেন্ট তালিকা</div>
+        <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin:10px 0 6px;">📅 মাসিক জমা ও তারিখ মেম্বার স্টেটমেন্ট</div>
         <div style="overflow-x:auto; border:1px solid #dce7f3; border-radius:10px;">
           <table style="width:100%; border-collapse:collapse; font-size:12.5px; background:#fff;">
             <thead>
@@ -4826,9 +5047,10 @@
       const rawQ = inp ? inp.value.trim() : "";
       const normQ = normalizeDigits(rawQ).toLowerCase();
       const loansList = Array.isArray(db.loans) ? db.loans : [];
+      const loanLogsList = Array.isArray(db.loanStatementLogs) ? db.loanStatementLogs : [];
 
       if (!normQ) {
-        return { query: "", matchedLoans: loansList };
+        return { query: "", matchedLoans: loansList, matchedLogs: loanLogsList };
       }
 
       const matchedLoans = loansList.filter((ln) => {
@@ -4839,20 +5061,39 @@
         return lid.includes(normQ) || lname.includes(normQ) || (normQ && lphone.includes(normQ));
       });
 
-      return { query: rawQ, matchedLoans };
+      const matchedIds = new Set(
+        matchedLoans.map((ln) => normalizeDigits(String(ln.loan_id || "")).toLowerCase()).filter(Boolean)
+      );
+      const matchedNames = new Set(
+        matchedLoans.map((ln) => String(ln.borrower_name || "").trim().toLowerCase()).filter(Boolean)
+      );
+
+      const matchedLogs = loanLogsList.filter((lg) => {
+        if (!lg) return false;
+        const lid = normalizeDigits(String(lg.loan_id || "")).toLowerCase();
+        const lname = String(lg.borrower_name || "").trim().toLowerCase();
+        return (
+          lid.includes(normQ) ||
+          lname.includes(normQ) ||
+          (lid && matchedIds.has(lid)) ||
+          (lname && matchedNames.has(lname))
+        );
+      });
+
+      return { query: rawQ, matchedLoans, matchedLogs };
     }
 
     function renderLoanStatementView() {
       const box = document.getElementById("loanStatementResultBox");
       if (!box) return;
-      const { query, matchedLoans } = getFilteredLoanStatementData();
+      const { query, matchedLoans, matchedLogs } = getFilteredLoanStatementData();
 
       if (!query) {
         box.innerHTML = `<div style="padding:14px; text-align:center; color:var(--muted); font-size:13px; background:#f8fbff; border:1px dashed #cbd8e8; border-radius:12px;">উপরের সার্চ বক্সে <strong>লোন আইডি</strong> অথবা <strong>লোন গ্রহিতার নাম</strong> লিখুন। মোট লোন: ${(db.loans || []).length} টি।</div>`;
         return;
       }
 
-      if (!matchedLoans.length) {
+      if (!matchedLoans.length && !matchedLogs.length) {
         box.innerHTML = `<div style="padding:14px; text-align:center; color:var(--danger); font-size:13px; background:#fff5f7; border:1px solid #f0b8c2; border-radius:12px;">"${query}" নামে বা লোন আইডিতে কোনো লোন পাওয়া যায়নি।</div>`;
         return;
       }
@@ -4888,26 +5129,50 @@
         })
         .join("");
 
-      const tableRowsHtml = matchedLoans
-        .map((ln) => {
+      const allLoanRows = [];
+      matchedLogs.forEach((lg) => {
+        allLoanRows.push({
+          loan_id: lg.loan_id || "-",
+          borrower_name: lg.borrower_name || "-",
+          loan_repay_date: lg.loan_repay_date || "-",
+          loan_amount: lg.loan_amount || "০",
+          paid: lg.paid || "০",
+          due: lg.due || "০"
+        });
+      });
+
+      if (!allLoanRows.length && matchedLoans.length) {
+        matchedLoans.forEach((ln) => {
           const repayDates = Array.isArray(ln.repay_date_history) && ln.repay_date_history.length
             ? ln.repay_date_history
             : String(ln.loan_repay_date || "").split(/[,،\n]+/).map(s => s.trim()).filter(Boolean);
           const dateRows = repayDates.length ? repayDates : ["-"];
+          dateRows.forEach((dt) => {
+            allLoanRows.push({
+              loan_id: ln.loan_id || "-",
+              borrower_name: ln.borrower_name || "-",
+              loan_repay_date: dt,
+              loan_amount: ln.loan_amount || "০",
+              paid: ln.paid || "০",
+              due: ln.due || "০"
+            });
+          });
+        });
+      }
 
-          return dateRows
-            .map((dt, idx) => `
+      const tableRowsHtml = allLoanRows
+        .map(
+          (r, idx) => `
           <tr>
             <td style="padding:7px 8px; border:1px solid #dce7f3;">${idx + 1}</td>
-            <td style="padding:7px 8px; border:1px solid #dce7f3;">${ln.loan_id || "-"}</td>
-            <td style="padding:7px 8px; border:1px solid #dce7f3;">${ln.borrower_name || "-"}</td>
-            <td style="padding:7px 8px; border:1px solid #dce7f3; font-weight:700; color:var(--primary-dark);">${dt}</td>
-            <td style="padding:7px 8px; border:1px solid #dce7f3;">${ln.loan_amount || "০"}</td>
-            <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--accent); font-weight:700;">${ln.paid || "০"}</td>
-            <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--danger); font-weight:700;">${ln.due || "০"}</td>
-          </tr>`)
-            .join("");
-        })
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.loan_id}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.borrower_name}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3; font-weight:700; color:var(--primary-dark);">${r.loan_repay_date}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3;">${r.loan_amount}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--accent); font-weight:700;">${r.paid}</td>
+            <td style="padding:7px 8px; border:1px solid #dce7f3; color:var(--danger); font-weight:700;">${r.due}</td>
+          </tr>`
+        )
         .join("");
 
       box.innerHTML = `
@@ -4952,6 +5217,7 @@
     }
 
     loadDB();
+    syncAdminPinFromCloud();
     db.notifications = readAppNotifications();
     db.notifications.forEach((n) => {
       if (n && n.id) __cfcSeenNotifIds.add(String(n.id));
@@ -4967,7 +5233,7 @@
         recordInstallOrOpenOnce();
       }
       loadFromSheetDB(false);
-    }, 5000);
+    }, 15000);
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) {
         if (__cfcCurrentUserRole !== "guest") {
