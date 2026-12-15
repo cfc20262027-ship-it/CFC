@@ -4966,58 +4966,151 @@
       `;
     }
 
-    function openStatementPdfOrFallback(reportTitle, subTitle, bodyHtml, filePrefix, safeSlug) {
-      const printDate = new Date().toLocaleString("bn-BD");
-      const docHtml = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>${reportTitle} - ${safeSlug}</title>
-      <style>
-        @page { size: A4 portrait; margin: 14mm; }
-        body{font-family:"Hind Siliguri","Noto Sans Bengali",Arial,sans-serif;padding:16px;color:#1e293b;line-height:1.45;background:#ffffff}
-        h2{margin:0 0 4px;color:#093256;font-size:19px}
-        p{margin:0 0 12px;color:#64748b;font-size:12.5px}
-        table{width:100%;border-collapse:collapse;margin-top:10px}
-        th,td{border:1px solid #cbd5e1;padding:7px 8px;text-align:left;font-size:12.5px}
-        th{background:#eef5ff;color:#093256}
-        .no-print{margin-bottom:12px}
-        @media print { .no-print{display:none!important} body{padding:0} }
-      </style></head>
-      <body>
-        <div class="no-print"><button onclick="window.print()" style="padding:8px 14px;background:#0f4c81;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">PDF / প্রিন্ট করুন</button></div>
-        <h2>কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল (CFC)</h2>
-        <p>${subTitle} • তৈরির সময়: ${printDate}</p>
-        ${bodyHtml}
-        <script>
-          window.addEventListener('load', function(){
-            setTimeout(function(){ try { window.print(); } catch(e){} }, 250);
-          });
-        <\/script>
-      </body></html>`;
-
-      let openedPrint = false;
-      try {
-        const printWin = window.open("", "_blank");
-        if (printWin && printWin.document) {
-          printWin.document.open();
-          printWin.document.write(docHtml);
-          printWin.document.close();
-          openedPrint = true;
-          showToast(`${reportTitle} PDF প্রিন্ট/সেভ মেনু চালু হয়েছে (Save as PDF দিন)`);
+    function cfcLoadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-cfc-src="' + src + '"]');
+        if (existing) {
+          if (existing.dataset.loaded === "1") return resolve();
+          existing.addEventListener("load", () => resolve());
+          existing.addEventListener("error", () => reject(new Error("load failed")));
           return;
         }
-      } catch (e) {
-        openedPrint = false;
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.dataset.cfcSrc = src;
+        s.onload = () => { s.dataset.loaded = "1"; resolve(); };
+        s.onerror = () => reject(new Error("load failed: " + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function cfcEnsurePdfLibs() {
+      if (!window.html2canvas) {
+        await cfcLoadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+      }
+      if (!(window.jspdf && window.jspdf.jsPDF)) {
+        await cfcLoadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+      }
+      if (!window.html2canvas || !(window.jspdf && window.jspdf.jsPDF)) {
+        throw new Error("PDF library missing");
+      }
+    }
+
+    async function cfcBuildPdfBlob(reportTitle, subTitle, bodyHtml) {
+      await cfcEnsurePdfLibs();
+      const printDate = new Date().toLocaleString("bn-BD");
+      const holder = document.createElement("div");
+      holder.style.cssText = "position:fixed;left:-10000px;top:0;width:780px;background:#ffffff;color:#1e293b;padding:22px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;line-height:1.45;z-index:-1;";
+      holder.innerHTML =
+        '<h2 style="margin:0 0 4px;color:#093256;font-size:20px;">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল (CFC)</h2>' +
+        '<p style="margin:0 0 12px;color:#64748b;font-size:13px;">' + subTitle + ' • তৈরির সময়: ' + printDate + '</p>' +
+        bodyHtml;
+      holder.querySelectorAll("div").forEach((d) => {
+        if (d.style && d.style.overflowX === "auto") d.style.overflow = "visible";
+      });
+      document.body.appendChild(holder);
+      try {
+        const canvas = await window.html2canvas(holder, {
+          scale: 2,
+          backgroundColor: "#ffffff",
+          useCORS: true,
+          logging: false,
+          windowWidth: 820
+        });
+        const pdf = new window.jspdf.jsPDF({ orientation: "p", unit: "pt", format: "a4" });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 20;
+        const imgW = pageW - margin * 2;
+        const pxPerPt = canvas.width / imgW;
+        const sliceHpx = Math.floor((pageH - margin * 2) * pxPerPt);
+        let y = 0;
+        let pageIdx = 0;
+        while (y < canvas.height) {
+          const h = Math.min(sliceHpx, canvas.height - y);
+          const part = document.createElement("canvas");
+          part.width = canvas.width;
+          part.height = h;
+          const ctx = part.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, part.width, part.height);
+          ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+          if (pageIdx > 0) pdf.addPage();
+          pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, imgW, h / pxPerPt);
+          y += h;
+          pageIdx++;
+        }
+        return pdf.output("blob");
+      } finally {
+        if (holder.parentNode) holder.parentNode.removeChild(holder);
+      }
+    }
+
+    function cfcBlobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = () => reject(fr.error);
+        fr.readAsDataURL(blob);
+      });
+    }
+
+    function cfcClickDownload(href, fileName) {
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = fileName;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
+    }
+
+    async function cfcDeliverPdfBlob(blob, fileName) {
+      const inApp = (typeof detectIsAppInstalled === "function") && detectIsAppInstalled();
+      const file = (typeof File !== "undefined") ? new File([blob], fileName, { type: "application/pdf" }) : null;
+
+      if (inApp && file && navigator.canShare && navigator.share) {
+        try {
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: fileName });
+            return "share";
+          }
+        } catch (e) {
+          if (e && e.name === "AbortError") return "cancelled";
+        }
       }
 
-      if (!openedPrint) {
-        const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${filePrefix}-${safeSlug}.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast(`${reportTitle} ডাউনলোড ফাইল তৈরি হয়েছে`);
+      if (inApp) {
+        try {
+          const dataUrl = await cfcBlobToDataUrl(blob);
+          cfcClickDownload(dataUrl, fileName);
+          return "dataurl";
+        } catch (e) {}
+      }
+
+      const url = URL.createObjectURL(blob);
+      cfcClickDownload(url, fileName);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return "blob";
+    }
+
+    async function openStatementPdfOrFallback(reportTitle, subTitle, bodyHtml, filePrefix, safeSlug) {
+      const fileName = `${filePrefix}-${safeSlug}.pdf`;
+      showToast("PDF তৈরি হচ্ছে, একটু অপেক্ষা করুন...");
+      try {
+        const blob = await cfcBuildPdfBlob(reportTitle, subTitle, bodyHtml);
+        const how = await cfcDeliverPdfBlob(blob, fileName);
+        if (how === "cancelled") {
+          showToast("শেয়ার/সেভ বাতিল করা হয়েছে");
+        } else if (how === "share") {
+          showToast(`${reportTitle} PDF তৈরি হয়েছে — সেভ বা শেয়ার করুন`);
+        } else {
+          showToast(`${reportTitle} PDF ডাউনলোড হচ্ছে`);
+        }
+      } catch (err) {
+        showToast("PDF তৈরি করা যায়নি। ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন");
       }
     }
 
