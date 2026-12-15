@@ -29,11 +29,6 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
-          cp -f logo.png www/ 2>/dev/null || true
-          cp -f 1000034266-removebg-preview.png www/ 2>/dev/null || true
-          cp -f manifest.json www/ 2>/dev/null || true
-          cp -f icon-192.png www/ 2>/dev/null || true
-          cp -f apple-touch-icon.png www/ 2>/dev/null || true
 
       - name: Initialize Capacitor project and sync Android
         run: |
@@ -57,28 +52,27 @@ jobs:
           else:
               src_path = "1000034266-removebg-preview.png"
 
-          if os.path.exists(src_path):
-              src = Image.open(src_path).convert("RGBA")
-              bg = Image.new("RGBA", src.size, (255, 255, 255, 255))
-              flat = Image.alpha_composite(bg, src).convert("RGB")
+          src = Image.open(src_path).convert("RGBA")
+          bg = Image.new("RGBA", src.size, (255, 255, 255, 255))
+          flat = Image.alpha_composite(bg, src).convert("RGB")
 
-              sizes = {
-                  "mipmap-mdpi": 48,
-                  "mipmap-hdpi": 72,
-                  "mipmap-xhdpi": 96,
-                  "mipmap-xxhdpi": 144,
-                  "mipmap-xxxhdpi": 192,
-              }
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
 
-              for xml in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher*.xml"):
-                  os.remove(xml)
+          for xml in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher*.xml"):
+              os.remove(xml)
 
-              for folder, px in sizes.items():
-                  d = os.path.join("android/app/src/main/res", folder)
-                  if os.path.isdir(d):
-                      resized = flat.resize((px, px), Image.Resampling.LANCZOS)
-                      for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-                          resized.save(os.path.join(d, name), format="PNG")
+          for folder, px in sizes.items():
+              d = os.path.join("android/app/src/main/res", folder)
+              if os.path.isdir(d):
+                  resized = flat.resize((px, px), Image.Resampling.LANCZOS)
+                  for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                      resized.save(os.path.join(d, name), format="PNG")
           EOF
 
       - name: Build Debug APK
