@@ -1532,11 +1532,10 @@
         </div>
       </div>
       <div class="card">
-        <div class="info-banner">সদস্যের নাম অথবা সদস্য আইডি লিখে সার্চ করলে সম্পূর্ণ জমার স্টেটমেন্ট দেখা যাবে এবং এক ক্লিকে PDF আকারে ডাউনলোড করা যাবে।</div>
+        <div class="info-banner">সদস্যের নাম অথবা সদস্য আইডি লিখে সার্চ করলে সম্পূর্ণ জমার স্টেটমেন্ট দেখা যাবে।</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
           <input type="text" id="memberStatementSearchInput" placeholder="সদস্য আইডি বা সদস্যের নাম লিখুন..." oninput="renderMemberStatementView()" style="flex:1 1 200px;" />
           <button type="button" class="btn-secondary" onclick="clearMemberStatementSearch()">রিসেট</button>
-          <button type="button" class="btn-success" onclick="downloadMemberStatementFile()">⬇️ ডাউনলোড PDF</button>
         </div>
         <div id="memberStatementResultBox"></div>
       </div>
@@ -1550,11 +1549,10 @@
         </div>
       </div>
       <div class="card">
-        <div class="info-banner">লোন গ্রহিতার নাম অথবা লোন আইডি লিখে সার্চ করলে সম্পূর্ণ লোনের স্টেটমেন্ট দেখা যাবে এবং এক ক্লিকে PDF আকারে ডাউনলোড করা যাবে।</div>
+        <div class="info-banner">লোন গ্রহিতার নাম অথবা লোন আইডি লিখে সার্চ করলে সম্পূর্ণ লোনের স্টেটমেন্ট দেখা যাবে।</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
           <input type="text" id="loanStatementSearchInput" placeholder="লোন আইডি বা লোন গ্রহিতার নাম লিখুন..." oninput="renderLoanStatementView()" style="flex:1 1 200px;" />
           <button type="button" class="btn-secondary" onclick="clearLoanStatementSearch()">রিসেট</button>
-          <button type="button" class="btn-success" onclick="downloadLoanStatementFile()">⬇️ ডাউনলোড PDF</button>
         </div>
         <div id="loanStatementResultBox"></div>
       </div>
@@ -4966,220 +4964,6 @@
       `;
     }
 
-    function cfcLoadScriptOnce(src) {
-      return new Promise((resolve, reject) => {
-        const existing = document.querySelector('script[data-cfc-src="' + src + '"]');
-        if (existing) {
-          if (existing.dataset.loaded === "1") return resolve();
-          existing.addEventListener("load", () => resolve());
-          existing.addEventListener("error", () => reject(new Error("load failed")));
-          return;
-        }
-        const s = document.createElement("script");
-        s.src = src;
-        s.async = true;
-        s.dataset.cfcSrc = src;
-        s.onload = () => { s.dataset.loaded = "1"; resolve(); };
-        s.onerror = () => reject(new Error("load failed: " + src));
-        document.head.appendChild(s);
-      });
-    }
-
-    async function cfcEnsurePdfLibs() {
-      if (!window.html2canvas) {
-        await cfcLoadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
-      }
-      if (!(window.jspdf && window.jspdf.jsPDF)) {
-        await cfcLoadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-      }
-      if (!window.html2canvas || !(window.jspdf && window.jspdf.jsPDF)) {
-        throw new Error("PDF library missing");
-      }
-    }
-
-    async function cfcBuildPdfBlob(reportTitle, subTitle, bodyHtml) {
-      await cfcEnsurePdfLibs();
-      const printDate = new Date().toLocaleString("bn-BD");
-      const holder = document.createElement("div");
-      holder.style.cssText = "position:fixed;left:-10000px;top:0;width:780px;background:#ffffff;color:#1e293b;padding:22px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;line-height:1.45;z-index:-1;";
-      holder.innerHTML =
-        '<h2 style="margin:0 0 4px;color:#093256;font-size:20px;">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল (CFC)</h2>' +
-        '<p style="margin:0 0 12px;color:#64748b;font-size:13px;">' + subTitle + ' • তৈরির সময়: ' + printDate + '</p>' +
-        bodyHtml;
-      holder.querySelectorAll("div").forEach((d) => {
-        if (d.style && d.style.overflowX === "auto") d.style.overflow = "visible";
-      });
-      document.body.appendChild(holder);
-      try {
-        const canvas = await window.html2canvas(holder, {
-          scale: 2,
-          backgroundColor: "#ffffff",
-          useCORS: true,
-          logging: false,
-          windowWidth: 820
-        });
-        const pdf = new window.jspdf.jsPDF({ orientation: "p", unit: "pt", format: "a4" });
-        const pageW = pdf.internal.pageSize.getWidth();
-        const pageH = pdf.internal.pageSize.getHeight();
-        const margin = 20;
-        const imgW = pageW - margin * 2;
-        const pxPerPt = canvas.width / imgW;
-        const sliceHpx = Math.floor((pageH - margin * 2) * pxPerPt);
-        let y = 0;
-        let pageIdx = 0;
-        const pagesPreview = [];
-        while (y < canvas.height) {
-          const h = Math.min(sliceHpx, canvas.height - y);
-          const part = document.createElement("canvas");
-          part.width = canvas.width;
-          part.height = h;
-          const ctx = part.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, part.width, part.height);
-          ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-          if (pageIdx > 0) pdf.addPage();
-          const pageData = part.toDataURL("image/jpeg", 0.92);
-          pagesPreview.push(pageData);
-          pdf.addImage(pageData, "JPEG", margin, margin, imgW, h / pxPerPt);
-          y += h;
-          pageIdx++;
-        }
-        return { blob: pdf.output("blob"), pages: pagesPreview };
-      } finally {
-        if (holder.parentNode) holder.parentNode.removeChild(holder);
-      }
-    }
-
-    function cfcBlobToDataUrl(blob) {
-      return new Promise((resolve, reject) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(fr.result);
-        fr.onerror = () => reject(fr.error);
-        fr.readAsDataURL(blob);
-      });
-    }
-
-    function cfcClickDownload(href, fileName) {
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = fileName;
-      a.rel = "noopener";
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
-    }
-
-    async function cfcDeliverPdfBlob(blob, fileName) {
-      const inApp = (typeof detectIsAppInstalled === "function") && detectIsAppInstalled();
-      const file = (typeof File !== "undefined") ? new File([blob], fileName, { type: "application/pdf" }) : null;
-
-      if (inApp && file && navigator.canShare && navigator.share) {
-        try {
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: fileName });
-            return "share";
-          }
-        } catch (e) {
-          if (e && e.name === "AbortError") return "cancelled";
-        }
-      }
-
-      if (inApp) {
-        try {
-          const dataUrl = await cfcBlobToDataUrl(blob);
-          cfcClickDownload(dataUrl, fileName);
-          return "dataurl";
-        } catch (e) {}
-      }
-
-      const url = URL.createObjectURL(blob);
-      cfcClickDownload(url, fileName);
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      return "blob";
-    }
-
-    function cfcChromeIntentUrl() {
-      try {
-        const proto = String(window.location.protocol || "").replace(":", "").toLowerCase();
-        if (proto !== "http" && proto !== "https") return "";
-        return "intent://" + window.location.host + window.location.pathname + window.location.search +
-          "#Intent;scheme=" + proto + ";package=com.android.chrome;end";
-      } catch (e) {
-        return "";
-      }
-    }
-
-    function cfcClosePdfPanel() {
-      const el = document.getElementById("cfcPdfPanel");
-      if (el && el.parentNode) el.parentNode.removeChild(el);
-    }
-
-    function cfcShowPdfPanel(reportTitle, blob, fileName, pages) {
-      cfcClosePdfPanel();
-      const chromeUrl = cfcChromeIntentUrl();
-      const wrap = document.createElement("div");
-      wrap.id = "cfcPdfPanel";
-      wrap.style.cssText = "position:fixed;inset:0;z-index:9000;background:rgba(9,50,86,0.72);display:flex;align-items:flex-end;justify-content:center;";
-      const box = document.createElement("div");
-      box.style.cssText = "background:#fff;width:100%;max-width:560px;max-height:92vh;border-radius:18px 18px 0 0;padding:16px 14px 18px;overflow-y:auto;box-shadow:0 -8px 28px rgba(0,0,0,0.25);";
-      box.innerHTML =
-        '<div style="font-size:16px;font-weight:800;color:#093256;margin-bottom:4px;">✅ ' + reportTitle + ' PDF তৈরি হয়েছে</div>' +
-        '<div style="font-size:12.5px;color:#475569;margin-bottom:12px;line-height:1.5;">ফাইল: ' + fileName + '<br/>ডাউনলোড শুরু না হলে নিচের বাটন ব্যবহার করুন। সেভ না হলে "Chrome-এ খুলুন" চাপুন।</div>' +
-        '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">' +
-          '<button type="button" id="cfcPdfBtnSave" style="background:#107c41;color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:800;">⬇️ PDF সেভ / শেয়ার করুন</button>' +
-          (chromeUrl ? '<a id="cfcPdfBtnChrome" href="' + chromeUrl + '" style="display:block;text-align:center;text-decoration:none;background:#0f4c81;color:#fff;border-radius:10px;padding:12px;font-size:14px;font-weight:800;">🌐 Chrome-এ খুলুন (সেখানে ডাউনলোড হবে)</a>' : '') +
-          '<button type="button" id="cfcPdfBtnClose" style="background:#eef2f6;color:#1e293b;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:700;">বন্ধ করুন</button>' +
-        '</div>' +
-        '<div style="font-size:12px;color:#64748b;margin-bottom:6px;">প্রিভিউ (ছবি চেপে ধরে সেভ করা যায় বা স্ক্রিনশট নিন):</div>' +
-        (pages || []).map((d) => '<img src="' + d + '" alt="" style="width:100%;border:1px solid #cbd8e8;border-radius:8px;margin-bottom:8px;display:block;" />').join("");
-      wrap.appendChild(box);
-      wrap.addEventListener("click", (e) => { if (e.target === wrap) cfcClosePdfPanel(); });
-      document.body.appendChild(wrap);
-      document.getElementById("cfcPdfBtnClose").addEventListener("click", cfcClosePdfPanel);
-      document.getElementById("cfcPdfBtnSave").addEventListener("click", async () => {
-        const how = await cfcDeliverPdfBlob(blob, fileName);
-        if (how === "share") showToast("সেভ/শেয়ার মেনু খোলা হয়েছে");
-        else if (how !== "cancelled") showToast("ডাউনলোডের অনুরোধ পাঠানো হয়েছে। ফাইল না পেলে Chrome-এ খুলুন");
-      });
-    }
-
-    async function openStatementPdfOrFallback(reportTitle, subTitle, bodyHtml, filePrefix, safeSlug) {
-      const fileName = `${filePrefix}-${safeSlug}.pdf`;
-      showToast("PDF তৈরি হচ্ছে, একটু অপেক্ষা করুন...");
-      try {
-        const res = await cfcBuildPdfBlob(reportTitle, subTitle, bodyHtml);
-        const how = await cfcDeliverPdfBlob(res.blob, fileName);
-        if (how === "share" || how === "cancelled") {
-          showToast(how === "share" ? `${reportTitle} PDF সেভ/শেয়ার মেনু খোলা হয়েছে` : "শেয়ার/সেভ বাতিল করা হয়েছে");
-          return;
-        }
-        cfcShowPdfPanel(reportTitle, res.blob, fileName, res.pages);
-        showToast("PDF তৈরি হয়েছে। ডাউনলোড না হলে নিচের অপশন ব্যবহার করুন");
-      } catch (err) {
-        showToast("PDF তৈরি করা যায়নি। ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন");
-      }
-    }
-
-    function downloadMemberStatementFile() {
-      const { query, matchedMembers } = getFilteredMemberStatementData();
-      if (!query || !matchedMembers.length) {
-        showToast("আগে সদস্য আইডি বা নাম দিয়ে সার্চ করুন");
-        return;
-      }
-      const box = document.getElementById("memberStatementResultBox");
-      if (!box) return;
-      const first = matchedMembers[0];
-      const safeId = String(first.member_id || first.name || "member").replace(/[^a-zA-Z0-9_-]/g, "_");
-      openStatementPdfOrFallback(
-        "মেম্বার স্টেটমেন্ট",
-        `মেম্বার স্টেটমেন্ট (${first.member_id || ""} ${first.name || ""})`,
-        box.innerHTML,
-        "CFC-Member-Statement",
-        safeId
-      );
-    }
-
     function clearLoanStatementSearch() {
       const inp = document.getElementById("loanStatementSearchInput");
       if (inp) inp.value = "";
@@ -5339,25 +5123,6 @@
           </table>
         </div>
       `;
-    }
-
-    function downloadLoanStatementFile() {
-      const { query, matchedLoans } = getFilteredLoanStatementData();
-      if (!query || !matchedLoans.length) {
-        showToast("আগে লোন আইডি বা নাম দিয়ে সার্চ করুন");
-        return;
-      }
-      const box = document.getElementById("loanStatementResultBox");
-      if (!box) return;
-      const first = matchedLoans[0];
-      const safeId = String(first.loan_id || first.borrower_name || "loan").replace(/[^a-zA-Z0-9_-]/g, "_");
-      openStatementPdfOrFallback(
-        "লোন স্টেটমেন্ট",
-        `লোন স্টেটমেন্ট (${first.loan_id || ""} ${first.borrower_name || ""})`,
-        box.innerHTML,
-        "CFC-Loan-Statement",
-        safeId
-      );
     }
 
     loadDB();
