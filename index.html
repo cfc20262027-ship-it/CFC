@@ -1532,10 +1532,11 @@
         </div>
       </div>
       <div class="card">
-        <div class="info-banner">সদস্যের নাম অথবা সদস্য আইডি লিখে সার্চ করলে সম্পূর্ণ জমার স্টেটমেন্ট দেখা যাবে।</div>
+        <div class="info-banner">সদস্যের নাম অথবা সদস্য আইডি লিখে সার্চ করলে সম্পূর্ণ জমার স্টেটমেন্ট দেখা যাবে এবং এক ক্লিকে PDF আকারে ডাউনলোড করা যাবে।</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
           <input type="text" id="memberStatementSearchInput" placeholder="সদস্য আইডি বা সদস্যের নাম লিখুন..." oninput="renderMemberStatementView()" style="flex:1 1 200px;" />
           <button type="button" class="btn-secondary" onclick="clearMemberStatementSearch()">রিসেট</button>
+          <button type="button" class="btn-success" onclick="downloadMemberStatementFile()">⬇️ ডাউনলোড PDF</button>
         </div>
         <div id="memberStatementResultBox"></div>
       </div>
@@ -1549,10 +1550,11 @@
         </div>
       </div>
       <div class="card">
-        <div class="info-banner">লোন গ্রহিতার নাম অথবা লোন আইডি লিখে সার্চ করলে সম্পূর্ণ লোনের স্টেটমেন্ট দেখা যাবে।</div>
+        <div class="info-banner">লোন গ্রহিতার নাম অথবা লোন আইডি লিখে সার্চ করলে সম্পূর্ণ লোনের স্টেটমেন্ট দেখা যাবে এবং এক ক্লিকে PDF আকারে ডাউনলোড করা যাবে।</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
           <input type="text" id="loanStatementSearchInput" placeholder="লোন আইডি বা লোন গ্রহিতার নাম লিখুন..." oninput="renderLoanStatementView()" style="flex:1 1 200px;" />
           <button type="button" class="btn-secondary" onclick="clearLoanStatementSearch()">রিসেট</button>
+          <button type="button" class="btn-success" onclick="downloadLoanStatementFile()">⬇️ ডাউনলোড PDF</button>
         </div>
         <div id="loanStatementResultBox"></div>
       </div>
@@ -1610,6 +1612,10 @@
       </div>
       <div class="card">
         <div class="info-banner">উপরের <strong>+</strong> বাটনে চাপ দিয়ে সব কলাম পূরণ করে নতুন সদস্য যোগ করুন এবং প্রতিটি সদস্যের পাশে <strong>+ / এডিট</strong> বাটনে চাপ দিয়ে টাকা বা তথ্য এডিট করুন।</div>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="membersSearchInput" placeholder="সদস্য আইডি বা সদস্যের নাম লিখুন..." oninput="renderSheetList('members')" style="flex:1 1 auto;" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('membersSearchInput').value=''; renderSheetList('members');">রিসেট</button>
+        </div>
         <div class="directory-list" id="list-members"></div>
       </div>
     </section>
@@ -1626,6 +1632,10 @@
       </div>
       <div class="card">
         <div class="info-banner">উপরের <strong>+</strong> বাটনে চাপ দিয়ে লোন তালিকার সব কলাম দিয়ে নতুন লোন যোগ করুন এবং প্রতিটি লোনের পাশে <strong>+ / এডিট</strong> বাটনে চাপ দিয়ে এডিট করুন।</div>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="loansSearchInput" placeholder="সদস্য/লোন আইডি বা নাম লিখুন..." oninput="renderSheetList('loans')" style="flex:1 1 auto;" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('loansSearchInput').value=''; renderSheetList('loans');">রিসেট</button>
+        </div>
         <div class="directory-list" id="list-loans"></div>
       </div>
     </section>
@@ -4201,8 +4211,44 @@
         return;
       }
 
-      container.innerHTML = items
-        .map((item, idx) => {
+      let displayEntries = items.map((item, idx) => ({ item, idx }));
+      if (sheetKey === "members") {
+        const searchEl = document.getElementById("membersSearchInput");
+        const rawQ = searchEl ? searchEl.value.trim() : "";
+        if (rawQ) {
+          const normQ = normalizeDigits(rawQ).toLowerCase();
+          displayEntries = displayEntries.filter(({ item }) => {
+            if (!item) return false;
+            const mid = normalizeDigits(String(item.member_id || "")).toLowerCase();
+            const mname = String(item.name || "").trim().toLowerCase();
+            return mid.includes(normQ) || mname.includes(normQ);
+          });
+        }
+        if (!displayEntries.length) {
+          container.innerHTML = `<p style="font-size:13px; color:var(--danger); text-align:center;">"${escapeHtml(rawQ)}" নামে বা আইডিতে কোনো সদস্য পাওয়া যায়নি।</p>`;
+          return;
+        }
+      } else if (sheetKey === "loans") {
+        const searchEl = document.getElementById("loansSearchInput");
+        const rawQ = searchEl ? searchEl.value.trim() : "";
+        if (rawQ) {
+          const normQ = normalizeDigits(rawQ).toLowerCase();
+          displayEntries = displayEntries.filter(({ item }) => {
+            if (!item) return false;
+            const lid = normalizeDigits(String(item.loan_id || "")).toLowerCase();
+            const bname = String(item.borrower_name || "").trim().toLowerCase();
+            const rec = normalizeDigits(String(item.recommender || "")).toLowerCase();
+            return lid.includes(normQ) || bname.includes(normQ) || rec.includes(normQ);
+          });
+        }
+        if (!displayEntries.length) {
+          container.innerHTML = `<p style="font-size:13px; color:var(--danger); text-align:center;">"${escapeHtml(rawQ)}" নামে বা আইডিতে কোনো লোন পাওয়া যায়নি।</p>`;
+          return;
+        }
+      }
+
+      container.innerHTML = displayEntries
+        .map(({ item, idx }) => {
           if (sheetKey === "members") {
             const parseNum = (v) => {
               if (v === undefined || v === null) return 0;
@@ -4964,6 +5010,80 @@
       `;
     }
 
+    function openStatementPdfOrFallback(reportTitle, subTitle, bodyHtml, filePrefix, safeSlug) {
+      const printDate = new Date().toLocaleString("bn-BD");
+      const docHtml = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>${reportTitle} - ${safeSlug}</title>
+      <style>
+        @page { size: A4 portrait; margin: 14mm; }
+        body{font-family:"Hind Siliguri","Noto Sans Bengali",Arial,sans-serif;padding:16px;color:#1e293b;line-height:1.45;background:#ffffff}
+        h2{margin:0 0 4px;color:#093256;font-size:19px}
+        p{margin:0 0 12px;color:#64748b;font-size:12.5px}
+        table{width:100%;border-collapse:collapse;margin-top:10px}
+        th,td{border:1px solid #cbd5e1;padding:7px 8px;text-align:left;font-size:12.5px}
+        th{background:#eef5ff;color:#093256}
+        .no-print{margin-bottom:12px}
+        @media print { .no-print{display:none!important} body{padding:0} }
+      </style></head>
+      <body>
+        <div class="no-print"><button onclick="window.print()" style="padding:8px 14px;background:#0f4c81;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">PDF / প্রিন্ট করুন</button></div>
+        <h2>কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল (CFC)</h2>
+        <p>${subTitle} • তৈরির সময়: ${printDate}</p>
+        ${bodyHtml}
+        <script>
+          window.addEventListener('load', function(){
+            setTimeout(function(){ try { window.print(); } catch(e){} }, 250);
+          });
+        <' + '/script>
+      </body></html>`;
+
+      let openedPrint = false;
+      try {
+        const printWin = window.open("", "_blank");
+        if (printWin && printWin.document) {
+          printWin.document.open();
+          printWin.document.write(docHtml);
+          printWin.document.close();
+          openedPrint = true;
+          showToast(`${reportTitle} PDF প্রিন্ট/সেভ মেনু চালু হয়েছে (Save as PDF দিন)`);
+          return;
+        }
+      } catch (e) {
+        openedPrint = false;
+      }
+
+      if (!openedPrint) {
+        const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${filePrefix}-${safeSlug}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`${reportTitle} ডাউনলোড ফাইল তৈরি হয়েছে`);
+      }
+    }
+
+    function downloadMemberStatementFile() {
+      const { query, matchedMembers } = getFilteredMemberStatementData();
+      if (!query || !matchedMembers.length) {
+        showToast("আগে সদস্য আইডি বা নাম দিয়ে সার্চ করুন");
+        return;
+      }
+      const box = document.getElementById("memberStatementResultBox");
+      if (!box) return;
+      const first = matchedMembers[0];
+      const safeId = String(first.member_id || first.name || "member").replace(/[^a-zA-Z0-9_-]/g, "_");
+      openStatementPdfOrFallback(
+        "মেম্বার স্টেটমেন্ট",
+        `মেম্বার স্টেটমেন্ট (${first.member_id || ""} ${first.name || ""})`,
+        box.innerHTML,
+        "CFC-Member-Statement",
+        safeId
+      );
+    }
+
     function clearLoanStatementSearch() {
       const inp = document.getElementById("loanStatementSearchInput");
       if (inp) inp.value = "";
@@ -5125,6 +5245,25 @@
       `;
     }
 
+    function downloadLoanStatementFile() {
+      const { query, matchedLoans } = getFilteredLoanStatementData();
+      if (!query || !matchedLoans.length) {
+        showToast("আগে লোন আইডি বা নাম দিয়ে সার্চ করুন");
+        return;
+      }
+      const box = document.getElementById("loanStatementResultBox");
+      if (!box) return;
+      const first = matchedLoans[0];
+      const safeId = String(first.loan_id || first.borrower_name || "loan").replace(/[^a-zA-Z0-9_-]/g, "_");
+      openStatementPdfOrFallback(
+        "লোন স্টেটমেন্ট",
+        `লোন স্টেটমেন্ট (${first.loan_id || ""} ${first.borrower_name || ""})`,
+        box.innerHTML,
+        "CFC-Loan-Statement",
+        safeId
+      );
+    }
+
     loadDB();
     syncAdminPinFromCloud();
     db.notifications = readAppNotifications();
@@ -5143,13 +5282,88 @@
       }
       loadFromSheetDB(false);
     }, 15000);
+    let __cfcFilePickerLockPauseUntil = 0;
+    let __cfcHasUnlockedOnce = false;
+
+    function armFilePickerPause(ms) {
+      __cfcFilePickerLockPauseUntil = Date.now() + (ms || 12000);
+    }
+
+    document.addEventListener("click", function (ev) {
+      const target = ev && ev.target;
+      if (target && (target.type === "file" || (target.closest && target.closest('input[type="file"]')))) {
+        armFilePickerPause(15000);
+      }
+    }, true);
+
+    document.addEventListener("change", function (ev) {
+      const target = ev && ev.target;
+      if (target && target.type === "file") {
+        setTimeout(function () { __cfcFilePickerLockPauseUntil = 0; }, 1200);
+      }
+    }, true);
+
+    function lockAppImmediatelyOnExit() {
+      if (!__cfcHasUnlockedOnce) return;
+      if (Date.now() < __cfcFilePickerLockPauseUntil) return;
+      isAdmin = false;
+      isMembersSectionUnlocked = false;
+      isMemberSessionUnlocked = false;
+      isTrackerSectionUnlocked = false;
+      currentSessionRole = null;
+      __cfcCurrentUserRole = "guest";
+      __cfcCurrentMemberId = "";
+      pendingStatusChange = null;
+      pendingPassMode = null;
+      pendingProtectedTargetView = null;
+      pendingProtectedCallback = null;
+      pendingMemberProfileIdx = null;
+      try {
+        document.querySelectorAll(".modal-backdrop.open").forEach(function (m) {
+          m.classList.remove("open");
+        });
+        const panel = document.getElementById("notifPanelBox");
+        if (panel) panel.classList.remove("open");
+        const banner = document.getElementById("liveNotifBanner");
+        if (banner) banner.classList.remove("show");
+      } catch (e) {}
+      applySessionPermissions();
+      syncTrackerGateVisibility();
+      showBkashLockScreen("ব্যাকগ্রাউন্ডে যাওয়ায় অ্যাপ লক হয়েছে — আবার পাসওয়ার্ড দিন");
+    }
+
+    const __origHideLock = hideBkashLockScreen;
+    hideBkashLockScreen = function () {
+      __cfcHasUnlockedOnce = true;
+      __origHideLock();
+    };
+
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) {
+      if (document.hidden) {
+        lockAppImmediatelyOnExit();
+      } else {
+        if (__cfcHasUnlockedOnce && Date.now() >= __cfcFilePickerLockPauseUntil) {
+          showBkashLockScreen("আবার প্রবেশ করতে পাসওয়ার্ড দিন");
+        }
         if (__cfcCurrentUserRole !== "guest") {
           recordUserActivity("heartbeat", null, null, null, true);
         } else {
           recordInstallOrOpenOnce();
         }
+      }
+    });
+
+    window.addEventListener("pagehide", function () {
+      lockAppImmediatelyOnExit();
+    });
+
+    window.addEventListener("freeze", function () {
+      lockAppImmediatelyOnExit();
+    });
+
+    window.addEventListener("pageshow", function (ev) {
+      if (ev && ev.persisted) {
+        lockAppImmediatelyOnExit();
       }
     });
     recordInstallOrOpenOnce();
