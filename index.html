@@ -1547,6 +1547,81 @@
       width: 22px;
       background: #ffd54f;
     }
+
+    /* === Added: Dynamic Banner Admin Controls (+ / -) & Image Slides === */
+    .cfc-banner-admin-controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      z-index: 6;
+    }
+    body:not(.member-readonly) .cfc-banner-admin-controls {
+      display: flex;
+    }
+    .cfc-banner-ctrl-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+      padding: 0;
+    }
+    .cfc-banner-ctrl-btn.plus {
+      background: #107c41;
+    }
+    .cfc-banner-ctrl-btn.minus {
+      background: #e11d48;
+    }
+    .cfc-banner-ctrl-btn:active {
+      transform: scale(0.92);
+    }
+    .cfc-banner-slide.custom-img-banner {
+      padding: 0;
+      background: #0b4f8c;
+      min-height: 158px;
+    }
+    .cfc-banner-slide.custom-img-banner::before {
+      display: none;
+    }
+    .cfc-banner-slide.custom-img-banner img {
+      width: 100%;
+      height: 100%;
+      min-height: 158px;
+      max-height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+    .cfc-banner-delete-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px;
+      border: 1px solid #dce7f3;
+      border-radius: 10px;
+      background: #f8fbff;
+      margin-bottom: 8px;
+    }
+    .cfc-banner-delete-thumb {
+      width: 96px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #cbd8e8;
+      background: #e8f2fc;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -1763,6 +1838,10 @@
               <div class="cfc-banner-year-label">স্বাগতম</div>
             </div>
           </div>
+        </div>
+        <div class="cfc-banner-admin-controls" id="cfcBannerAdminControls">
+          <button type="button" class="cfc-banner-ctrl-btn plus" onclick="openCfcBannerUploadModal(event)" title="নতুন ব্যানার যোগ করুন" aria-label="নতুন ব্যানার যোগ করুন">+</button>
+          <button type="button" class="cfc-banner-ctrl-btn minus" onclick="openCfcBannerDeleteModal(event)" title="ব্যানার মুছুন" aria-label="ব্যানার মুছুন">−</button>
         </div>
         <div class="cfc-banner-dots" id="cfcBannerDots">
           <button type="button" class="cfc-banner-dot active" onclick="goToCfcBanner(0)" aria-label="ব্যানার ১"></button>
@@ -5855,12 +5934,89 @@
   </script>
 
 
+  <!-- Added: Dynamic Banner Upload Modal (+ button) -->
+  <div class="modal-backdrop" id="cfcBannerUploadModal" onclick="if(event.target===this)closeCfcBannerUploadModal()">
+    <div class="modal-box">
+      <h3 style="margin-bottom:8px; color:var(--primary-dark);">➕ নতুন ব্যানার যোগ করুন</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">গ্যালারি থেকে তৈরি করা ব্যানার অথবা ক্যামেরা দিয়ে ছবি তুলে আপলোড করুন। এটি সব সদস্যের অ্যাপে অ্যানিমেশন আকারে দেখা যাবে।</p>
+      <input type="file" id="cfcBannerGalleryInput" accept="image/*" style="display:none;" onchange="handleCfcBannerFileSelected(this)" />
+      <input type="file" id="cfcBannerCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleCfcBannerFileSelected(this)" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <button type="button" class="btn-primary" style="display:flex;align-items:center;justify-content:center;gap:6px;" onclick="document.getElementById('cfcBannerGalleryInput').click()">🖼️ গ্যালারি</button>
+        <button type="button" class="btn-success" style="display:flex;align-items:center;justify-content:center;gap:6px;" onclick="document.getElementById('cfcBannerCameraInput').click()">📷 ক্যামেরা</button>
+      </div>
+      <div id="cfcBannerPreviewWrap" style="display:none; text-align:center; margin-bottom:10px;">
+        <img id="cfcBannerPreviewImg" src="" alt="ব্যানার প্রিভিউ" style="width:100%; max-height:170px; object-fit:cover; border-radius:12px; border:1px solid #cbd8e8;" />
+      </div>
+      <div id="cfcBannerUploadStatus" style="font-size:12.5px; color:var(--primary-dark); text-align:center; min-height:18px;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeCfcBannerUploadModal()">বাতিল</button>
+        <button type="button" class="btn-success" id="cfcBannerConfirmUploadBtn" style="display:none;" onclick="uploadSelectedCfcBanner()">আপলোড করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Added: Dynamic Banner Delete Modal (− button) -->
+  <div class="modal-backdrop" id="cfcBannerDeleteModal" onclick="if(event.target===this)closeCfcBannerDeleteModal()">
+    <div class="modal-box">
+      <h3 style="margin-bottom:8px; color:var(--danger);">− ব্যানার তালিকা (মুছে ফেলুন)</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">যে ব্যানারটি বাদ দিতে চান তার পাশের <strong>মুছুন</strong> বাটনে ক্লিক করুন। এটি সব সদস্যের অ্যাপ থেকে বাদ পড়ে যাবে।</p>
+      <div id="cfcBannerDeleteList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="closeCfcBannerDeleteModal()">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
+      const BANNER_CACHE_KEY = "cfc_custom_banners_cache_v1";
       let currentCfcBannerIdx = 0;
-      const totalCfcBanners = 2;
+      let defaultSlidesHtml = [];
+      let customBanners = [];
+      let pendingBannerDataUrl = "";
+      let bannerTimer = null;
+
+      function getFirebaseBaseUrl() {
+        return (typeof FIREBASE_DB_URL === "string" ? FIREBASE_DB_URL : "").replace(/\/+$/, "");
+      }
+
+      function captureDefaultSlides() {
+        const track = document.getElementById("cfcBannerTrack");
+        if (!track || defaultSlidesHtml.length) return;
+        defaultSlidesHtml = Array.from(track.querySelectorAll(".cfc-banner-slide")).map(function (el) {
+          return el.outerHTML;
+        });
+      }
+
+      function loadCachedBanners() {
+        try {
+          if (window.localStorage) {
+            const raw = window.localStorage.getItem(BANNER_CACHE_KEY);
+            if (raw) {
+              const arr = JSON.parse(raw);
+              if (Array.isArray(arr)) customBanners = arr.filter(Boolean);
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveCachedBanners() {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(BANNER_CACHE_KEY, JSON.stringify(customBanners));
+          }
+        } catch (e) {}
+      }
+
+      function getTotalBannerCount() {
+        return defaultSlidesHtml.length + customBanners.length;
+      }
 
       function updateCfcBannerUI() {
+        const total = getTotalBannerCount();
+        if (total <= 0) return;
+        if (currentCfcBannerIdx >= total) currentCfcBannerIdx = 0;
         const track = document.getElementById("cfcBannerTrack");
         const dots = document.querySelectorAll("#cfcBannerDots .cfc-banner-dot");
         if (track) {
@@ -5875,15 +6031,270 @@
         });
       }
 
+      function renderCfcBanners() {
+        captureDefaultSlides();
+        const track = document.getElementById("cfcBannerTrack");
+        const dotsWrap = document.getElementById("cfcBannerDots");
+        if (!track || !dotsWrap) return;
+
+        const customSlidesHtml = customBanners.map(function (b, idx) {
+          const safeUrl = String((b && b.image) || "").replace(/"/g, "&quot;");
+          return '<div class="cfc-banner-slide custom-img-banner">' +
+            '<img src="' + safeUrl + '" alt="CFC ব্যানার ' + (idx + 1) + '" />' +
+            '</div>';
+        });
+
+        track.innerHTML = defaultSlidesHtml.concat(customSlidesHtml).join("");
+        const total = getTotalBannerCount();
+        let dotsHtml = "";
+        for (let i = 0; i < total; i++) {
+          dotsHtml += '<button type="button" class="cfc-banner-dot' + (i === currentCfcBannerIdx ? ' active' : '') + '" onclick="goToCfcBanner(' + i + ')" aria-label="ব্যানার ' + (i + 1) + '"></button>';
+        }
+        dotsWrap.innerHTML = dotsHtml;
+        if (currentCfcBannerIdx >= total) currentCfcBannerIdx = 0;
+        updateCfcBannerUI();
+      }
+
+      async function fetchRemoteBanners() {
+        const baseUrl = getFirebaseBaseUrl();
+        if (!baseUrl) return;
+        try {
+          const res = await fetch(baseUrl + "/app_banners.json?t=" + Date.now());
+          if (!res.ok) return;
+          const data = await res.json();
+          let list = [];
+          if (data && typeof data === "object") {
+            list = Object.keys(data)
+              .map(function (k) {
+                const item = data[k];
+                if (!item || !item.image) return null;
+                return Object.assign({ id: k }, item);
+              })
+              .filter(Boolean)
+              .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+          }
+          customBanners = list;
+          saveCachedBanners();
+          renderCfcBanners();
+        } catch (e) {}
+      }
+
       window.goToCfcBanner = function (idx) {
-        currentCfcBannerIdx = (idx + totalCfcBanners) % totalCfcBanners;
+        const total = getTotalBannerCount();
+        if (total <= 0) return;
+        currentCfcBannerIdx = (idx + total) % total;
         updateCfcBannerUI();
       };
 
-      setInterval(function () {
-        currentCfcBannerIdx = (currentCfcBannerIdx + 1) % totalCfcBanners;
+      window.openCfcBannerUploadModal = function (ev) {
+        if (ev) ev.stopPropagation();
+        if (typeof isAdmin === "undefined" || !isAdmin) {
+          if (typeof showToast === "function") showToast("শুধুমাত্র অ্যাডমিন ব্যানার যোগ করতে পারবেন");
+          return;
+        }
+        pendingBannerDataUrl = "";
+        const gInp = document.getElementById("cfcBannerGalleryInput");
+        const cInp = document.getElementById("cfcBannerCameraInput");
+        if (gInp) gInp.value = "";
+        if (cInp) cInp.value = "";
+        const pWrap = document.getElementById("cfcBannerPreviewWrap");
+        const cBtn = document.getElementById("cfcBannerConfirmUploadBtn");
+        const st = document.getElementById("cfcBannerUploadStatus");
+        if (pWrap) pWrap.style.display = "none";
+        if (cBtn) cBtn.style.display = "none";
+        if (st) st.innerText = "";
+        const m = document.getElementById("cfcBannerUploadModal");
+        if (m) m.classList.add("open");
+      };
+
+      window.closeCfcBannerUploadModal = function () {
+        const m = document.getElementById("cfcBannerUploadModal");
+        if (m) m.classList.remove("open");
+      };
+
+      window.handleCfcBannerFileSelected = function (inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const st = document.getElementById("cfcBannerUploadStatus");
+        if (st) st.innerText = "ছবি প্রস্তুত করা হচ্ছে...";
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const canvas = document.createElement("canvas");
+            const maxW = 900;
+            const scale = Math.min(1, maxW / (img.width || maxW));
+            canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxW) * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            pendingBannerDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+            const pImg = document.getElementById("cfcBannerPreviewImg");
+            const pWrap = document.getElementById("cfcBannerPreviewWrap");
+            const cBtn = document.getElementById("cfcBannerConfirmUploadBtn");
+            if (pImg) pImg.src = pendingBannerDataUrl;
+            if (pWrap) pWrap.style.display = "block";
+            if (cBtn) cBtn.style.display = "inline-block";
+            if (st) st.innerText = "ছবি প্রস্তুত। এখন 'আপলোড করুন' বাটনে চাপ দিন।";
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.uploadSelectedCfcBanner = async function () {
+        if (!pendingBannerDataUrl) return;
+        const baseUrl = getFirebaseBaseUrl();
+        const st = document.getElementById("cfcBannerUploadStatus");
+        const cBtn = document.getElementById("cfcBannerConfirmUploadBtn");
+        if (cBtn) cBtn.disabled = true;
+        if (st) st.innerText = "আপলোড হচ্ছে...";
+
+        const newBannerId = "bn_" + Date.now();
+        const payload = {
+          id: newBannerId,
+          image: pendingBannerDataUrl,
+          createdAt: Date.now()
+        };
+
+        let uploadedOk = false;
+        if (baseUrl) {
+          try {
+            const res = await fetch(baseUrl + "/app_banners/" + newBannerId + ".json", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            uploadedOk = res.ok;
+          } catch (e) {
+            uploadedOk = false;
+          }
+        }
+
+        if (cBtn) cBtn.disabled = false;
+        if (uploadedOk) {
+          customBanners.push(payload);
+          saveCachedBanners();
+          renderCfcBanners();
+          currentCfcBannerIdx = getTotalBannerCount() - 1;
+          updateCfcBannerUI();
+          window.closeCfcBannerUploadModal();
+          if (typeof showToast === "function") showToast("নতুন ব্যানার সফলভাবে যোগ হয়েছে (সবাই দেখতে পাবে)");
+        } else {
+          if (st) st.innerText = "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
+        }
+      };
+
+      window.openCfcBannerDeleteModal = function (ev) {
+        if (ev) ev.stopPropagation();
+        if (typeof isAdmin === "undefined" || !isAdmin) {
+          if (typeof showToast === "function") showToast("শুধুমাত্র অ্যাডমিন ব্যানার বাদ দিতে পারবেন");
+          return;
+        }
+        renderCfcBannerDeleteList();
+        const m = document.getElementById("cfcBannerDeleteModal");
+        if (m) m.classList.add("open");
+      };
+
+      window.closeCfcBannerDeleteModal = function () {
+        const m = document.getElementById("cfcBannerDeleteModal");
+        if (m) m.classList.remove("open");
+      };
+
+      function renderCfcBannerDeleteList() {
+        const listEl = document.getElementById("cfcBannerDeleteList");
+        if (!listEl) return;
+        if (!customBanners.length) {
+          listEl.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px;">আপলোড করা কোনো অতিরিক্ত ব্যানার নেই। (ডিফল্ট ২টি ব্যানার স্থায়ীভাবে থাকে)</div>';
+          return;
+        }
+        listEl.innerHTML = customBanners.map(function (b, idx) {
+          const safeUrl = String((b && b.image) || "").replace(/"/g, "&quot;");
+          const safeId = String((b && b.id) || "").replace(/'/g, "");
+          return '<div class="cfc-banner-delete-row">' +
+            '<img class="cfc-banner-delete-thumb" src="' + safeUrl + '" alt="ব্যানার ' + (idx + 1) + '" />' +
+            '<div style="flex:1 1 auto;font-size:12.5px;font-weight:700;color:var(--primary-dark);">আপলোড করা ব্যানার #' + (idx + 1) + '</div>' +
+            '<button type="button" class="btn-danger-outline" onclick="deleteCfcBannerById(\'' + safeId + '\')">মুছুন</button>' +
+            '</div>';
+        }).join("");
+      }
+
+      window.deleteCfcBannerById = async function (bannerId) {
+        if (!bannerId) return;
+        const baseUrl = getFirebaseBaseUrl();
+        if (baseUrl) {
+          try {
+            await fetch(baseUrl + "/app_banners/" + encodeURIComponent(bannerId) + ".json", {
+              method: "DELETE"
+            });
+          } catch (e) {}
+        }
+        customBanners = customBanners.filter(function (b) { return b && String(b.id) !== String(bannerId); });
+        saveCachedBanners();
+        renderCfcBanners();
+        renderCfcBannerDeleteList();
+        if (typeof showToast === "function") showToast("ব্যানারটি মুছে ফেলা হয়েছে");
+      };
+
+      captureDefaultSlides();
+      loadCachedBanners();
+      renderCfcBanners();
+      fetchRemoteBanners();
+      setInterval(fetchRemoteBanners, 25000);
+      bannerTimer = setInterval(function () {
+        const total = getTotalBannerCount();
+        if (total <= 1) return;
+        currentCfcBannerIdx = (currentCfcBannerIdx + 1) % total;
         updateCfcBannerUI();
       }, 4500);
+    })();
+  </script>
+
+  <!-- Added: 1-Minute Inactivity Auto-Lock -->
+  <script>
+    (function () {
+      const AUTO_LOCK_MS = 60 * 1000; // ১ মিনিট (৬০ সেকেন্ড)
+      let inactivityTimer = null;
+      let lastActivityTs = Date.now();
+
+      function isLockScreenCurrentlyHidden() {
+        const lockEl = document.getElementById("bkashLockScreen");
+        return Boolean(lockEl && !lockEl.classList.contains("hidden") === false);
+      }
+
+      function lockAppNow() {
+        const lockEl = document.getElementById("bkashLockScreen");
+        if (!lockEl || !lockEl.classList.contains("hidden")) return;
+        if (typeof showBkashLockScreen === "function") {
+          showBkashLockScreen("১ মিনিট নিষ্ক্রিয় থাকার কারণে অ্যাপ লক করা হয়েছে। আবার প্রবেশ করতে পাসওয়ার্ড দিন।");
+        }
+      }
+
+      function resetAutoLockTimer() {
+        lastActivityTs = Date.now();
+        clearTimeout(inactivityTimer);
+        inactivityTimer = setTimeout(function () {
+          if (Date.now() - lastActivityTs >= AUTO_LOCK_MS - 200) {
+            lockAppNow();
+          }
+        }, AUTO_LOCK_MS);
+      }
+
+      ["touchstart", "touchend", "click", "scroll", "keydown", "input", "mousemove"].forEach(function (evName) {
+        document.addEventListener(evName, resetAutoLockTimer, { passive: true });
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+          if (Date.now() - lastActivityTs >= AUTO_LOCK_MS) {
+            lockAppNow();
+          } else {
+            resetAutoLockTimer();
+          }
+        }
+      });
+
+      resetAutoLockTimer();
     })();
   </script>
 
