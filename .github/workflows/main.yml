@@ -1,35 +1,28 @@
 name: Build CFC Android APK
-
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout CFC repository
         uses: actions/checkout@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-
       - name: Setup Java 21
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
-
       - name: Prepare web assets
         run: |
           mkdir -p www
           cp index.html www/index.html
-
       - name: Initialize Capacitor project and sync Android
         run: |
           npm init -y
@@ -37,25 +30,21 @@ jobs:
           npx cap init "CFC" "com.cfc20262027.app" --web-dir=www
           npx cap add android
           npx cap sync android
-
       - name: Copy custom app icon
         run: |
           pip install pillow
           python3 - << 'EOF'
           import glob, os, urllib.request
           from PIL import Image
-
           logo_url = ""
           if logo_url:
               urllib.request.urlretrieve(logo_url, "custom_logo.png")
               src_path = "custom_logo.png"
           else:
               src_path = "1000034266-removebg-preview.png"
-
           src = Image.open(src_path).convert("RGBA")
           bg = Image.new("RGBA", src.size, (255, 255, 255, 255))
           flat = Image.alpha_composite(bg, src).convert("RGB")
-
           sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
@@ -63,10 +52,8 @@ jobs:
               "mipmap-xxhdpi": 144,
               "mipmap-xxxhdpi": 192,
           }
-
           for xml in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher*.xml"):
               os.remove(xml)
-
           for folder, px in sizes.items():
               d = os.path.join("android/app/src/main/res", folder)
               if os.path.isdir(d):
@@ -74,13 +61,19 @@ jobs:
                   for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
                       resized.save(os.path.join(d, name), format="PNG")
           EOF
-
+      - name: Notify Firebase app_settings update if triggered
+        env:
+          FIREBASE_DB_URL: "https://cfc-apps-8a15a-default-rtdb.asia-southeast1.firebasedatabase.app"
+          APP_VERSION: "1.1"
+        run: |
+          curl -s -X PATCH -H "Content-Type: application/json" \
+            -d "{\"latest_version\":\"${APP_VERSION}\",\"message\":\"নতুন আপডেট এসেছে — এখনই আপডেট করুন।\"}" \
+            "${FIREBASE_DB_URL}/app_settings.json" || true
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew clean assembleDebug --rerun-tasks
-
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
