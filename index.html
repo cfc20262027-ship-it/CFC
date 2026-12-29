@@ -45,10 +45,11 @@
       padding: 12px 10px 12px 12px;
       border-bottom-left-radius: 18px;
       border-bottom-right-radius: 18px;
+      border-bottom: 2.5px solid #4db5ff;
       position: sticky;
       top: 0;
       z-index: 50;
-      box-shadow: 0 3px 10px rgba(9, 74, 133, 0.2);
+      box-shadow: 0 4px 16px rgba(56, 165, 255, 0.35);
     }
 
     .header-top {
@@ -72,20 +73,20 @@
     }
 
     .brand-badge {
-      width: 42px;
-      height: 42px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       background: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.9);
+      border: 2.5px solid #5ec2ff;
       color: var(--primary-dark);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 14px;
       flex-shrink: 0;
       overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 0 10px rgba(94, 194, 255, 0.45);
     }
 
     .brand-badge img {
@@ -96,20 +97,21 @@
     }
 
     .brand-title {
-      font-size: clamp(11.5px, 3.1vw, 15.5px);
-      font-weight: 700;
-      line-height: 1.22;
-      white-space: normal;
-      word-break: keep-all;
+      font-size: clamp(20px, 5.2vw, 25px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: 1px;
+      white-space: nowrap;
     }
 
     .brand-slogan {
-      font-size: clamp(10px, 2.65vw, 12px);
-      opacity: 0.94;
+      font-size: clamp(11.5px, 3vw, 13.5px);
+      font-weight: 600;
+      opacity: 0.96;
       margin-top: 2px;
       white-space: nowrap;
-      overflow: visible;
-      text-overflow: clip;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .pill-btn {
@@ -1662,12 +1664,12 @@
   <header class="app-header">
     <div class="header-top">
       <div class="brand-box">
-        <div class="brand-badge">
-          <img src="logo.png" onerror="this.onerror=null;this.src='https://i.postimg.cc/kGq0bg23/cfc-logo-jpg.jpg';" alt="CFC লোগো" />
+        <div class="brand-badge" id="headerUserBadge">
+          <img id="headerUserPhoto" src="logo.png" onerror="this.onerror=null;this.src='https://i.postimg.cc/kGq0bg23/cfc-logo-jpg.jpg';" alt="প্রোফাইল ছবি" />
         </div>
         <div class="brand-text-wrap">
-          <div class="brand-title">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল</div>
-          <div class="brand-slogan">সংযোগে শক্তি, সমৃদ্ধিতে অগ্রগতি</div>
+          <div class="brand-title">CFC</div>
+          <div class="brand-slogan" id="headerUserLabel">CFC</div>
         </div>
       </div>
       <div class="header-right-actions">
@@ -1822,22 +1824,6 @@
               <div class="cfc-banner-subtitle">সংযোগে শক্তি, সমৃদ্ধিতে অগ্রগতি</div>
             </div>
           </div>
-
-          <!-- Banner 2: Green New Year 2027 -->
-          <div class="cfc-banner-slide green-banner">
-            <div class="cfc-banner-logo">
-              <img src="logo.png" onerror="this.onerror=null;this.src='https://i.postimg.cc/kGq0bg23/cfc-logo-jpg.jpg';" alt="CFC লোগো" />
-            </div>
-            <div class="cfc-banner-content">
-              <div class="cfc-banner-pill">শুভ নববর্ষ • স্বাগতম</div>
-              <div class="cfc-banner-title">কমিউনিকেশন অ্যান্ড ফিনান্সিয়াল কাউন্সিল (CFC)</div>
-              <div class="cfc-banner-subtitle">নতুন বছর ২০২৭ সালকে আন্তরিক স্বাগতম!</div>
-            </div>
-            <div class="cfc-banner-year-box">
-              <div class="cfc-banner-year-num">২০২৭</div>
-              <div class="cfc-banner-year-label">স্বাগতম</div>
-            </div>
-          </div>
         </div>
         <div class="cfc-banner-admin-controls" id="cfcBannerAdminControls">
           <button type="button" class="cfc-banner-ctrl-btn plus" onclick="openCfcBannerUploadModal(event)" title="নতুন ব্যানার যোগ করুন" aria-label="নতুন ব্যানার যোগ করুন">+</button>
@@ -1845,7 +1831,6 @@
         </div>
         <div class="cfc-banner-dots" id="cfcBannerDots">
           <button type="button" class="cfc-banner-dot active" onclick="goToCfcBanner(0)" aria-label="ব্যানার ১"></button>
-          <button type="button" class="cfc-banner-dot" onclick="goToCfcBanner(1)" aria-label="ব্যানার ২"></button>
         </div>
       </div>
 
@@ -2765,11 +2750,130 @@
       }
     });
 
+
+    /* === 1-Hour Login Cache & Manual Sync Enforcement (Non-destructive) === */
+    const CFC_LOGIN_CACHE_KEY = "cfc_rtdb_login_cache_v1";
+    const CFC_ONE_HOUR_MS = 60 * 60 * 1000;
+    let __cfcSessionLoadedOnce = false;
+
+    function getLoginCacheState() {
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem(CFC_LOGIN_CACHE_KEY) : null;
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== "object") return null;
+        return p;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveLoginCacheState(dbSnapshot) {
+      try {
+        if (!window.localStorage) return;
+        const payload = {
+          savedAt: Date.now(),
+          db: JSON.parse(JSON.stringify(dbSnapshot || db))
+        };
+        window.localStorage.setItem(CFC_LOGIN_CACHE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function shouldLoadRemoteOnLogin() {
+      const cache = getLoginCacheState();
+      if (!cache || !cache.savedAt) return true;
+      return (Date.now() - Number(cache.savedAt)) >= CFC_ONE_HOUR_MS;
+    }
+
+    const __origLoadFromSheetDB = loadFromSheetDB;
+    loadFromSheetDB = async function (showMsg) {
+      const isManualSync = Boolean(showMsg);
+      if (!isManualSync) {
+        if (__cfcSessionLoadedOnce) {
+          return;
+        }
+        if (!shouldLoadRemoteOnLogin()) {
+          const cache = getLoginCacheState();
+          if (cache && cache.db && typeof cache.db === "object") {
+            Object.keys(db).forEach((k) => {
+              if (Array.isArray(cache.db[k]) && cache.db[k].length) {
+                db[k] = cache.db[k];
+              }
+            });
+            sortMembersBySerialOrder();
+            renderAll();
+          }
+          __cfcSessionLoadedOnce = true;
+          return;
+        }
+      }
+      await __origLoadFromSheetDB(showMsg);
+      saveLoginCacheState(db);
+      __cfcSessionLoadedOnce = true;
+    };
+
+    const __origShowBkashLockScreen = showBkashLockScreen;
+    showBkashLockScreen = function (messageText) {
+      __cfcSessionLoadedOnce = false;
+      __origShowBkashLockScreen(messageText);
+    };
+
     const DB_KEY = "cfc_full_sheets_db_v1";
 
     let isAdmin = false;
     let isMembersSectionUnlocked = false;
     let currentSessionRole = null;
+
+    function updateHeaderUserDisplay() {
+      const photoEl = document.getElementById("headerUserPhoto");
+      const labelEl = document.getElementById("headerUserLabel");
+      const defaultLogo = "logo.png";
+      const fallbackLogo = "https://i.postimg.cc/kGq0bg23/cfc-logo-jpg.jpg";
+      if (!labelEl || !photoEl) return;
+
+      if (isAdmin) {
+        photoEl.src = defaultLogo;
+        photoEl.onerror = function () { this.onerror = null; this.src = fallbackLogo; };
+        labelEl.innerText = "অ্যাডমিন";
+        return;
+      }
+
+      if (currentSessionRole === "member") {
+        const normLoggedId = normalizeDigits(String(__cfcCurrentMemberId || "")).toLowerCase();
+        const memberList = Array.isArray(db.members) ? db.members : [];
+        const memberObj = memberList.find((m) => {
+          if (!m) return false;
+          const mIdNorm = normalizeDigits(String(m.member_id || "")).toLowerCase();
+          return Boolean(normLoggedId && mIdNorm && mIdNorm === normLoggedId);
+        });
+
+        const idText = (memberObj && memberObj.member_id) ? String(memberObj.member_id).trim() : String(__cfcCurrentMemberId || "").trim();
+        const nameText = (memberObj && memberObj.name) ? String(memberObj.name).trim() : String(__cfcCurrentUserLabel || "").trim();
+
+        if (idText && nameText) {
+          labelEl.innerText = idText + " • " + nameText;
+        } else if (nameText) {
+          labelEl.innerText = nameText;
+        } else if (idText) {
+          labelEl.innerText = idText;
+        } else {
+          labelEl.innerText = "CFC";
+        }
+
+        if (memberObj && memberObj.photo && String(memberObj.photo).trim()) {
+          photoEl.src = memberObj.photo;
+          photoEl.onerror = function () { this.onerror = null; this.src = fallbackLogo; };
+        } else {
+          photoEl.src = defaultLogo;
+          photoEl.onerror = function () { this.onerror = null; this.src = fallbackLogo; };
+        }
+        return;
+      }
+
+      photoEl.src = defaultLogo;
+      photoEl.onerror = function () { this.onerror = null; this.src = fallbackLogo; };
+      labelEl.innerText = "CFC";
+    }
 
     function applySessionPermissions() {
       const btn = document.getElementById("adminToggleBtn");
@@ -2779,6 +2883,7 @@
         document.body.classList.add("member-readonly");
       }
       if (btn) btn.innerText = "🔄 সিংক";
+      if (typeof updateHeaderUserDisplay === "function") updateHeaderUserDisplay();
     }
 
     function showBkashLockScreen(messageText) {
@@ -5911,7 +6016,10 @@
           const remoteVer = String(cfg.latest_version).trim();
           const currentVer = String(getCurrentTrackedVersion()).trim();
 
-          if (remoteVer && remoteVer !== currentVer) {
+          const numRemote = parseFloat(remoteVer);
+          const numCurrent = parseFloat(currentVer);
+          const isNewer = (!isNaN(numRemote) && !isNaN(numCurrent)) ? (numRemote > numCurrent) : (remoteVer !== currentVer);
+          if (remoteVer && isNewer) {
             __latestRemoteVersion = remoteVer;
             __remoteUpdateUrl = cfg.update_url ? String(cfg.update_url).trim() : "";
             const msgEl = document.getElementById("cfcAutoUpdateMsg");
